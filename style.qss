@@ -1,3 +1,8 @@
+QLineEdit{
+    border: 2px solid #5D5D5D;
+    border-radius: 20px;
+    padding: 12px;
+}
 
 QPushButton { 
     background-color: #5D5D5D; 
@@ -5,9 +10,11 @@ QPushButton {
 }
 
 QLineEdit:disabled {
-    background-color: #4B4B4B;
-    color: #999999;
-    border: none;
+    /*background-color: #4B4B4B;
+    color: #999999;*/
+    border: 2px solid #5D5D5D;
+    border-radius: 20px;
+    padding: 12px;
 }
 
 QComboBox{

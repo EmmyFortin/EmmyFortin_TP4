@@ -35,8 +35,10 @@ class TextureImporterMaterialCreator(QWidget):
         super().__init__(maya_main_window())
         self.setWindowFlags(Qt.Window)
         self.source = None
+
         # Stock les chemins complets des textures
         self.texture_paths = []
+        
         # Stock juste les noms des textures
         self.texture_file_names = []
 
@@ -329,20 +331,37 @@ class TextureImporterMaterialCreator(QWidget):
     def transmit_material_infos(self):
         """Récupère et transmet les infos des matériaux."""
 
-        # Vérifie quel mode de création de matérial est choisi
+        # CREATE NEW MATERIAL
         if self.radio_button_create_new_material.isChecked():
-            # Récupère le type choisi dans material_type_box
-            material_type = self.material_type_box.currentText()
-            print(material_type)
 
-            # Récupère le nom du nouveau material
+            # Récupère le type choisi dans material_type_box et son nom enter dans material name
+            material_type = self.material_type_box.currentText()
             material_name = self.material_name_field.text().strip()
 
-        elif self.radio_button_use_existing_material.isChecked():
-            print("exist mat")
+            # Message si nom est vide
+            if not material_name:
+                self.create_message("name_warning")
+                return None
 
-            # Récupère le nom du material existant sélectionné dans le existing material box
+            # Si le nom est déjà utilisé
+            if material_creator.existing_material_name(material_name):
+                self.create_message("name_already_used")
+                return None
+
+        # USE EXISTING MATERIAL
+        elif self.radio_button_use_existing_material.isChecked():
+
+            # Récupère le nom du material existant sélectionné dans le existing material box et son type
             material_name = self.existing_material_box.currentText()
+
+            # Vérifie si le material existe encore dans Maya
+            if not material_name or not material_creator.existing_material_name(material_name):
+                self.create_message("invalid_material")
+                return None
+            
+            material_type = self.material_type_box.currentText()
+
+        return material_name, material_type
 
     def create_message(self, message_type, unknown_texture_message = ""):
 
@@ -353,11 +372,25 @@ class TextureImporterMaterialCreator(QWidget):
                 "Please add a name to your new material."
             )
 
+        elif message_type == "name_already_used":
+            QMessageBox.warning(
+                self,
+                "WARNING",
+                "This material name is already used. Please chose another name."
+            )
+
         elif message_type == "unknown_texture":
             QMessageBox.warning(
                 self,
                 "Unknown Texture",
                 f"Could not detect the texture type for : {unknown_texture_message}"
+            )
+
+        elif message_type == "invalid_material":
+            QMessageBox.warning(
+                self,
+                "Invalid Material",
+                "Please select a valid existing material."
             )
 
         elif message_type == "done":
