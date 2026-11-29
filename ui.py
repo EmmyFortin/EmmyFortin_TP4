@@ -4,14 +4,13 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QVBoxLayout,
-    QGridLayout,
     QMessageBox,
     QGroupBox,
     QComboBox,
     QStyle,
     QRadioButton,
     QFileDialog,
-    QListWidget,
+    QHeaderView,
     QTableWidget,
     QTableWidgetItem
 )
@@ -44,9 +43,8 @@ class TextureImporterMaterialCreator(QWidget):
 
         self.setWindowTitle("Texture Importer and Material Creator")
         self.setMinimumWidth(450)
-        self.setMinimumHeight(500)
-        self.setMaximumHeight(650)
         self.create_ui()
+        self.adjustSize()
 
     def create_ui(self):
 
@@ -80,12 +78,19 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Création du QTableWidget pour afficher les texture sélectionné
         self.texture_table_box = QTableWidget(columnCount=2)
+        self.texture_table_box.setMinimumHeight(150)
+        self.texture_table_box.setMaximumHeight(250)
 
         # Définit les noms des colonnes
         self.texture_table_box.setHorizontalHeaderLabels([
             "Texture Name",
             "Texture Map Type"
         ])
+
+        # Permet d'avoir deux colonnes qui prennent 50% de largeur chaque
+        self.texture_table_box.horizontalHeader().setSectionResizeMode(
+            QHeaderView.Stretch
+        )
 
         # Combo box qui affichera le type de texture map dans le QTableWidget
         self.texture_type_box = QComboBox()
@@ -101,8 +106,6 @@ class TextureImporterMaterialCreator(QWidget):
 
 
 ################################################### UI DU GROUP BOX MATERIAL ###############################################
-
-        self.material_mode_layout = QVBoxLayout()
 
         # Label du du layout de choix de mat
         # Trouver un meilleur label
@@ -135,14 +138,13 @@ class TextureImporterMaterialCreator(QWidget):
         )
 
         # Ajoute les widgets dans le layout du material mode
-        self.material_mode_layout.addWidget(self.material_mode_label)
-        self.material_mode_layout.addWidget(self.radio_button_create_new_material)
-        self.material_mode_layout.addWidget(self.radio_button_use_existing_material)
-        self.material_mode_layout.addWidget(self.existing_material_box_label)
-        self.material_mode_layout.addWidget(self.existing_material_box)
+        self.material_group_layout.addWidget(self.material_mode_label)
+        self.material_group_layout.addWidget(self.radio_button_create_new_material)
+        self.material_group_layout.addWidget(self.radio_button_use_existing_material)
+        self.material_group_layout.addWidget(self.existing_material_box_label)
+        self.material_group_layout.addWidget(self.existing_material_box)
         
         # Layout de material type 
-        self.material_type_layout = QVBoxLayout()
         self.material_type_label = QLabel("Material Type")
         self.material_name_label = QLabel("Material Name")
 
@@ -158,14 +160,10 @@ class TextureImporterMaterialCreator(QWidget):
         self.material_name_field.setFixedHeight(self.height_value)
 
         # Ajoute les widgets dans le layout du material type
-        self.material_type_layout.addWidget(self.material_type_label)
-        self.material_type_layout.addWidget(self.material_type_box)
-        self.material_type_layout.addWidget(self.material_name_label)
-        self.material_type_layout.addWidget(self.material_name_field)
-
-        # Ajout des sous layouts dans le material group layout
-        self.material_group_layout.addLayout(self.material_mode_layout)
-        self.material_group_layout.addLayout(self.material_type_layout)
+        self.material_group_layout.addWidget(self.material_type_label)
+        self.material_group_layout.addWidget(self.material_type_box)
+        self.material_group_layout.addWidget(self.material_name_label)
+        self.material_group_layout.addWidget(self.material_name_field)
 
         # Création du QPushButton pour la création du material
         self.create_material_button = QPushButton("Create Material")
@@ -301,6 +299,11 @@ class TextureImporterMaterialCreator(QWidget):
             # Active les valeurs par défaut pour un nouveau mat
             self.material_name_field.clear()
             self.material_type_box.setCurrentIndex(0)
+
+        # Permet le layout responsive
+        self.material_group_box.updateGeometry()
+        self.main_layout.activate()
+        self.resize(self.width(), self.main_layout.minimumSize().height())
 
 
     def update_existing_materials(self):
