@@ -365,7 +365,7 @@ class TextureImporterMaterialCreator(QWidget):
             
             material_type = self.material_type_box.currentText()
 
-        return material_name, material_type
+        return material_name, material_type, self.radio_button_create_new_material.isChecked()
 
     def create_message(self, message_type, unknown_texture_message = ""):
 
@@ -407,20 +407,23 @@ class TextureImporterMaterialCreator(QWidget):
     def material_creation_process(self):
         """Récupère les infos des textures et des matériaux et créer le material."""
 
-        # Récupère les infos des textures
+        # Récupère les infos des textures et des materiaux
         texture_infos = self.transmit_texture_infos()
-
-        # Récupère les infos du material
         material_infos = self.transmit_material_infos()
 
-        # Vérifie si les infos du mat sont valides
+        # Arrête la fonction si les infos sont pas valides
         if material_infos is None:
             return
 
-        # Récupère le mode de création
-        create_new_material = self.radio_button_create_new_material.isChecked()
+        # Décomposer material infos (car est un tuple) pour avoir les 3 infos
+        material_name, material_type, create_new_material = material_infos
 
-    
+        # Transmet les infos à material_creator
+        material = material_creator.create_material(material_name, material_type, create_new_material)
+
+        # Debug 
+        self.create_message("done")
+
 
 
 

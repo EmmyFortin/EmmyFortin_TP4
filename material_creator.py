@@ -39,7 +39,12 @@ def create_material(material_name, material_type, create_new_material):
             asShader=True,
             name=material_name
         )
-        return material
+
+    else: 
+        # Utilise le material existant
+        material = material_name
+        
+    return material
 
 
 
