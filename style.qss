@@ -20,7 +20,7 @@ QLineEdit:disabled {
 QComboBox{
     border: 2px solid #5D5D5D;
     border-radius: 20px;
-    padding: 12px;
+    padding: 4px 12px;
 
 }
 

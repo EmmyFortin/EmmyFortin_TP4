@@ -169,6 +169,9 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Création du QPushButton pour la création du material
         self.create_material_button = QPushButton("Create Material")
+        self.create_material_button.clicked.connect(
+            self.material_creation_process
+        )
 
         # Ajout les widgets et les sub layout au layout
         self.main_layout.addWidget(self.texture_group_box)
@@ -218,6 +221,7 @@ class TextureImporterMaterialCreator(QWidget):
         for row, file_name in enumerate(self.texture_file_names):
             # Récupère le type de texture détecté
             texture_type = texture_importer.detect_texture_type(file_name)
+            self.texture_type_box = QComboBox()
 
             # On ajoute les types de texture map disponible dans le texture_type_box 
             self.texture_type_box.addItems(
@@ -400,13 +404,23 @@ class TextureImporterMaterialCreator(QWidget):
                 "Material created succesfully."
             )
 
-    def create_material(self):
+    def material_creation_process(self):
         """Récupère les infos des textures et des matériaux et créer le material."""
 
         # Récupère les infos des textures
-        self.transmit_texture_infos()
+        texture_infos = self.transmit_texture_infos()
+
         # Récupère les infos du material
-        self.transmit_material_infos()
+        material_infos = self.transmit_material_infos()
+
+        # Vérifie si les infos du mat sont valides
+        if material_infos is None:
+            return
+
+        # Récupère le mode de création
+        create_new_material = self.radio_button_create_new_material.isChecked()
+
+    
 
 
 
