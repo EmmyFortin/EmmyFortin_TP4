@@ -40,6 +40,13 @@ def create_file_nodes(texture_infos):
             name=file_name
         )
 
+        # Création du Place2DTexture le truc qui se met qunad on importe une texture manuellement dans Maya
+        place2d_node = cmds.shadingNode(
+            "place2dTexture",
+            asUtility=True,
+            name=f"{file_node}_Position"
+        )
+
         # On donne le path de la texture
         cmds.setAttr(
             f"{file_node}.fileTextureName",
@@ -60,17 +67,11 @@ def create_file_nodes(texture_infos):
         cmds.setAttr(f"{file_node}.ignoreColorSpaceFileRules", True)
 
         # Attribution du Color Space
-
         cmds.setAttr(
             f"{file_node}.colorSpace",
             color_space,
             type="string"
         )
-
-
-
-
-
 
         # Ajoute les file nodes crées dans la liste
         file_nodes.append((file_node, texture_type))
