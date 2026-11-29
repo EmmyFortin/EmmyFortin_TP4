@@ -404,6 +404,13 @@ class TextureImporterMaterialCreator(QWidget):
                 "Material created succesfully."
             )
 
+        elif message_type == "no_changes":
+            QMessageBox.warning(
+                self,
+                "No Changes Detected",
+                "Please, in order to modified an already exisiting material, select textures."
+            )
+
     def material_creation_process(self):
         """Récupère les infos des textures et des matériaux et créer le material."""
 
@@ -417,6 +424,11 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Décomposer material infos (car est un tuple) pour avoir les 3 infos
         material_name, material_type, create_new_material = material_infos
+
+        # si ya pas de changement fait au material qui existe déjà on affiche un message et on ne crée pas le mat
+        if not create_new_material and not texture_infos:
+            self.create_message("no_changes")
+            return
 
         # Transmet les infos à material_creator
         material = material_creator.create_material(material_name, material_type, create_new_material)
