@@ -241,7 +241,7 @@ class TextureImporterMaterialCreator(QWidget):
         """Récupère et transmet les infos des textures."""
 
         # Stock les infos des textures
-        texture_info = []
+        texture_infos = []
 
         # Récupère les données et les stock dans texture_info
         for row, file_path in enumerate(self.texture_paths):
@@ -250,9 +250,9 @@ class TextureImporterMaterialCreator(QWidget):
             texture_type = texture_type_box.currentText()
 
             # Ajout à texture_info
-            texture_info.append((file_path, texture_type))
+            texture_infos.append((file_path, texture_type))
 
-        return texture_info
+        return texture_infos
 
     def update_materials_fields(self, value):
         """Met à jour les champs selon le mode de matériaux choisi."""
@@ -432,9 +432,14 @@ class TextureImporterMaterialCreator(QWidget):
         if not create_new_material and not texture_infos:
             self.create_message("no_changes")
             return
+        # Transmet les infos à texture_importer
+        file_nodes = texture_importer.create_file_nodes(texture_infos)
+        print(file_nodes)
 
         # Transmet les infos à material_creator
         material = material_creator.create_material(material_name, material_type, create_new_material)
+
+
 
         # Debug 
         self.create_message("done")
