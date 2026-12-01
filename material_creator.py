@@ -47,6 +47,30 @@ def create_material(material_name, material_type, create_new_material):
     return material
 
 
+def connect_textures(material, file_nodes):
+    """Connecte les textures au matériau selon leur type."""
+
+    # Récupère le type du mat dans Maya
+    node_type = cmds.nodeType(material)
+
+    # Récupère les attributs compatibles avec le matériau
+    attributes = material_attributes.get(node_type, {})
+
+    # Parcourt les files nodes et leurs type de texture
+    for file_node, texture_type in file_nodes:
+
+        # Récupère l'attribut qui correspond au type de textures (basecolor, metalic etc)
+        attribute = attributes.get(texture_type)
+
+        # Connecte la texture au material si un attribut est compatible
+        # pour pas écraser une connexion existante j'ai pas mis force true. Je vais l'ajouter éventuellement 
+        if attribute:
+            # BaseColor
+            cmds.connectAttr(
+                f"{file_node}.outColor",
+                f"{material}.{attribute}"
+            )
+
 
 # Dict des types de matériaux qu'on peut créer
 material_types = {
@@ -56,4 +80,28 @@ material_types = {
     "Blinn" : "blinn",
     "Phong" : "phong"
 
+}
+
+# Dict des attributs des différents types de materials
+# va falloir ajouter aussi les autres maps
+material_attributes = {
+    "aiStandardSurface": {
+        "Base Color" : "basecolor",
+        "Roughness": "specularRoughness",
+        "Metallic" : "metalness"
+    },
+    "StandardSurface": {
+        "Base Color" : "basecolor",
+        "Roughness": "specularRoughness",
+        "Metallic" : "metalness"
+    },
+    "lambert":{
+        "Base Color" : "color"
+    },
+    "blinn":{
+        "Base Color" : "color"
+    },
+    "phong":{
+        "Base Color" : "color"
+    },
 }

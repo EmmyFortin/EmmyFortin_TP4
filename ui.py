@@ -438,6 +438,7 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Transmet les infos à material_creator
         material = material_creator.create_material(material_name, material_type, create_new_material)
+        material_creator.connect_textures(material, file_nodes)
 
 
 
