@@ -47,11 +47,60 @@ def create_material(material_name, material_type, create_new_material):
     return material
 
 
+def connect_normal_map(material, file_node, node_type):
+    """Crée et connecte la normal map au material."""
+
+    # Récupère le type de node intermédiaire 
+    normal_node_type = normal_map_nodes.get(node_type)
+
+    # Vérifie si le mat est compatible avec le node type 
+    if not normal_node_type:
+        return
+
+    # Création du node intermédiaire
+    normal_node = cmds.shadingNode(
+        normal_node_type,
+        asUtility=True,
+        name=f"{file_node}_NormalMap"
+    )
+
+    # ARNOLD NORMAL MAP
+    if normal_node_type == "aiNormalMap":
+
+        # Connecte la texture au node aiNormalMap
+        cmds.connectAttr(
+            f"{file_node}.outColor",
+            f"{normal_node}.input"
+        )
+
+        output = "outValue"
+
+
+    
+    # MAYA BUMP 2D
+    elif normal_node_type == "bump2d":
+
+        # Configure le node en tangent space normals
+        cmds.setAttr(f"{normal_node}.bumpInterp", 1)
+
+        cmds.connectAttr(
+            f"{file_node}.outAlpha",
+            f"{normal_node}.bumpValue"
+        )
+
+        output = "outNormal"
+
+    # Connecte aiNormalMap au mat
+    cmds.connectAttr(
+        f"{normal_node}.{output}",
+        f"{material}.normalCamera"
+    )
+
+
+
+
 def connect_textures(material, file_nodes):
     """Connecte les textures au matériau selon leur type."""
-
-    print("Material : ", material)
-    print("File Nodes : ", file_nodes)
 
     # Récupère le type du mat dans Maya
     node_type = cmds.nodeType(material)
@@ -59,12 +108,12 @@ def connect_textures(material, file_nodes):
     # Récupère les attributs compatibles avec le matériau
     attributes = material_attributes.get(node_type, {})
 
-    print("Node Type : ", node_type)
-    print("Attributes : ", attributes)
-
-
     # Parcourt les files nodes et leurs type de texture
     for file_node, texture_type in file_nodes:
+
+        if texture_type == "Normal":
+            connect_normal_map(material, file_node, node_type)
+            continue
 
         # Récupère l'attribut qui correspond au type de textures (basecolor, metalic etc)
         attribute = attributes.get(texture_type)
@@ -94,6 +143,15 @@ def connect_textures(material, file_nodes):
                     cmds.setAttr(f"{material}.emission", 1)
 
 
+# Dict pour les types de normal map
+normal_map_nodes = {
+    "aiStandardSurface": "aiNormalMap",
+    "standardSurface": "bump2d",
+    "lambert": "bump2d",
+    "blinn": "bump2d",
+    "phong": "bump2d"
+}
+
 # Dict des types de matériaux qu'on peut créer
 material_types = {
     "Arnold Standard Surface" : "aiStandardSurface",
@@ -106,6 +164,7 @@ material_types = {
 
 # Dict des attributs des différents types de materials
 # va falloir ajouter aussi les autres maps
+# normal map traité séparément car a besoin d'un node intermédiaire
 material_attributes = {
     "aiStandardSurface": {
         "Base Color" : "baseColor",
