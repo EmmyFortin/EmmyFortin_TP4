@@ -55,9 +55,9 @@ def create_file_nodes(texture_infos):
         )
 
         # GESTION COLOR SPACE
-        # BaseColor = srgb le reste = raw
+        # BaseColor et emissive = srgb le reste = raw
 
-        if texture_type == "Base Color":
+        if texture_type in ["Base Color", "Emissive"]:
             color_space = "sRGB"
 
         else:
@@ -72,6 +72,10 @@ def create_file_nodes(texture_infos):
             color_space,
             type="string"
         )
+
+        # Détermine si la texture est en alpha Luminance (ON)
+        if texture_type in ["Roughness", "Metallic", "Glossiness", "Height", "Opacity" ]:
+            cmds.setAttr(f"{file_node}.alphaIsLuminance", True)
 
         # Ajoute les file nodes crées dans la liste
         file_nodes.append((file_node, texture_type))
@@ -181,6 +185,10 @@ texture_types = {
 
     "ORM" : [
         "orm"
+    ],
+
+    "ORD" : [
+        "ord"
     ]
 }
 

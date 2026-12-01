@@ -50,11 +50,18 @@ def create_material(material_name, material_type, create_new_material):
 def connect_textures(material, file_nodes):
     """Connecte les textures au matériau selon leur type."""
 
+    print("Material : ", material)
+    print("File Nodes : ", file_nodes)
+
     # Récupère le type du mat dans Maya
     node_type = cmds.nodeType(material)
 
     # Récupère les attributs compatibles avec le matériau
     attributes = material_attributes.get(node_type, {})
+
+    print("Node Type : ", node_type)
+    print("Attributes : ", attributes)
+
 
     # Parcourt les files nodes et leurs type de texture
     for file_node, texture_type in file_nodes:
@@ -65,11 +72,26 @@ def connect_textures(material, file_nodes):
         # Connecte la texture au material si un attribut est compatible
         # pour pas écraser une connexion existante j'ai pas mis force true. Je vais l'ajouter éventuellement 
         if attribute:
-            # BaseColor
+
+            # Détermine le canal de sortie de la texture OutColor ou OutAlpha
+            # (ORM ARM ORD à faire éventuellement)
+            # AO peut aussi parfois être en outColor donc sRGB on doit gérer sa éventuellement
+            if texture_type in ["Base Color", "Emissive"]:
+                output = "outColor"
+
+            else:
+                output = "outAlpha"
+
+            # Connect la texture au material
             cmds.connectAttr(
-                f"{file_node}.outColor",
+                f"{file_node}.{output}",
                 f"{material}.{attribute}"
             )
+
+            # Active l'émission pour les standard surface
+            if texture_type == "Emissive":
+                if node_type in ["aiStandardSurface", "standardSurface"]:
+                    cmds.setAttr(f"{material}.emission", 1)
 
 
 # Dict des types de matériaux qu'on peut créer
@@ -86,22 +108,27 @@ material_types = {
 # va falloir ajouter aussi les autres maps
 material_attributes = {
     "aiStandardSurface": {
-        "Base Color" : "basecolor",
+        "Base Color" : "baseColor",
         "Roughness": "specularRoughness",
-        "Metallic" : "metalness"
+        "Metallic" : "metalness",
+        "Emissive": "emissionColor"
     },
     "StandardSurface": {
-        "Base Color" : "basecolor",
+        "Base Color" : "baseColor",
         "Roughness": "specularRoughness",
-        "Metallic" : "metalness"
+        "Metallic" : "metalness",
+        "Emissive": "emissionColor"
     },
     "lambert":{
-        "Base Color" : "color"
+        "Base Color" : "color",
+        "Emissive": "incandescence"
     },
     "blinn":{
-        "Base Color" : "color"
+        "Base Color" : "color",
+        "Emissive": "incandescence"
     },
     "phong":{
-        "Base Color" : "color"
+        "Base Color" : "color",
+        "Emissive": "incandescence"
     },
 }
