@@ -170,13 +170,17 @@ material_attributes = {
         "Base Color" : "baseColor",
         "Roughness": "specularRoughness",
         "Metallic" : "metalness",
-        "Emissive": "emissionColor"
+        "Emissive": "emissionColor",
+        "Opacity": "opacity",
+        "Specular": "specularColor"
     },
-    "StandardSurface": {
+    "standardSurface": {
         "Base Color" : "baseColor",
         "Roughness": "specularRoughness",
         "Metallic" : "metalness",
-        "Emissive": "emissionColor"
+        "Emissive": "emissionColor",
+        "Opacity": "opacity",
+        "Specular": "specularColor"
     },
     "lambert":{
         "Base Color" : "color",
@@ -184,10 +188,12 @@ material_attributes = {
     },
     "blinn":{
         "Base Color" : "color",
-        "Emissive": "incandescence"
+        "Emissive": "incandescence",
+        "Specular": "specularColor"
     },
     "phong":{
         "Base Color" : "color",
-        "Emissive": "incandescence"
+        "Emissive": "incandescence",
+        "Specular": "specularColor"
     },
 }
