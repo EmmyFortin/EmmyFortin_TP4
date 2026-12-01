@@ -76,9 +76,55 @@ def create_file_nodes(texture_infos):
         # Ajoute les file nodes crées dans la liste
         file_nodes.append((file_node, texture_type))
 
+        # Connexion du node Place2DTexture au File Node
+        connect_place2d_texture_node(place2d_node, file_node)
+
     return file_nodes
 
+def connect_place2d_texture_node(place2d_node, file_node):
+    """Connecte le node Place2DTexture au file node."""
 
+    # Liste des nombreux attributs du Place2DTexture node
+    attributes = [
+    "coverage",
+    "mirrorU",
+    "mirrorV",
+    "noiseUV",
+    "offset",
+    "repeatUV",
+    "rotateFrame",
+    "rotateUV",
+    "stagger",
+    "translateFrame",
+    "wrapU",
+    "wrapV",
+    "vertexCameraOne",
+    "vertexUvOne",
+    "vertexUvTwo",
+    "vertexUvThree"
+    ]
+
+    # Connexions des attributs du Place2DTexture node au attributs du File_Node ayant le meme nom
+    # Connexion des attributs ayant le même nom
+    for attribute in attributes:
+        cmds.connectAttr(
+            f"{place2d_node}.{attribute}",
+            f"{file_node}.{attribute}"
+        )
+
+    # Connexion des attributs qui vont ensemble mais qui ne portent pas le même nom
+
+    # Connecte les UV
+    cmds.connectAttr(
+        f"{place2d_node}.outUV",
+        f"{file_node}.uvCoord"
+    )
+
+    # Connecte le filtrage UV
+    cmds.connectAttr(
+        f"{place2d_node}.outUvFilterSize",
+        f"{file_node}.uvFilterSize"
+    )
 
 
 # Dictionnaire des types de textures possibles
