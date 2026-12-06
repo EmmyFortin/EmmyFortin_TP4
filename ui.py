@@ -46,6 +46,12 @@ class TextureImporterMaterialCreator(QWidget):
         self.create_ui()
         self.adjustSize()
 
+    def add_widgets_to_layout(self, layout, *widgets):
+        """Ajoute plusieurs widgets à un meme layout."""
+
+        for widget in widgets:
+            layout.addWidget(widget)
+
     def create_ui(self):
 
         # Création du layout principal
@@ -100,9 +106,14 @@ class TextureImporterMaterialCreator(QWidget):
         self.browse_texture_button.clicked.connect(self.browse_textures)
 
         # Ajoute les widgets dans le layout texture group
-        self.texture_group_layout.addWidget(self.texture_files_label)
-        self.texture_group_layout.addWidget(self.browse_texture_button)
-        self.texture_group_layout.addWidget(self.texture_table_box)
+        self.add_widgets_to_layout(
+            self.texture_group_layout,
+
+            # Widgets
+            self.texture_files_label,
+            self.browse_texture_button,
+            self.texture_table_box
+        )
 
 
 ################################################### UI DU GROUP BOX MATERIAL ###############################################
@@ -138,11 +149,16 @@ class TextureImporterMaterialCreator(QWidget):
         )
 
         # Ajoute les widgets dans le layout du material mode
-        self.material_group_layout.addWidget(self.material_mode_label)
-        self.material_group_layout.addWidget(self.radio_button_create_new_material)
-        self.material_group_layout.addWidget(self.radio_button_use_existing_material)
-        self.material_group_layout.addWidget(self.existing_material_box_label)
-        self.material_group_layout.addWidget(self.existing_material_box)
+        self.add_widgets_to_layout(
+            self.material_group_layout,
+
+            # Widgets
+            self.material_mode_label,
+            self.radio_button_create_new_material,
+            self.radio_button_use_existing_material,
+            self.existing_material_box_label,
+            self.existing_material_box
+        )
         
         # Layout de material type 
         self.material_type_label = QLabel("Material Type")
@@ -160,10 +176,15 @@ class TextureImporterMaterialCreator(QWidget):
         self.material_name_field.setFixedHeight(self.height_value)
 
         # Ajoute les widgets dans le layout du material type
-        self.material_group_layout.addWidget(self.material_type_label)
-        self.material_group_layout.addWidget(self.material_type_box)
-        self.material_group_layout.addWidget(self.material_name_label)
-        self.material_group_layout.addWidget(self.material_name_field)
+        self.add_widgets_to_layout(
+            self.material_group_layout,
+
+            # Widgets
+            self.material_type_label,
+            self.material_type_box,
+            self.material_name_label,
+            self.material_name_field
+        )
 
         # Création du QPushButton pour la création du material
         self.create_material_button = QPushButton("Create Material")
@@ -172,9 +193,14 @@ class TextureImporterMaterialCreator(QWidget):
         )
 
         # Ajout les widgets et les sub layout au layout
-        self.main_layout.addWidget(self.texture_group_box)
-        self.main_layout.addWidget(self.material_group_box)
-        self.main_layout.addWidget(self.create_material_button)
+        self.add_widgets_to_layout(
+            self.main_layout,
+
+            # Widgets
+            self.texture_group_box,
+            self.material_group_box,
+            self.create_material_button
+        )
 
     def browse_textures(self):
         """Ouvre l'explorateur pour sélectionner des textures."""
