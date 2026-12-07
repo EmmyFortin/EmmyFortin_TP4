@@ -96,7 +96,27 @@ def connect_normal_map(material, file_node, node_type):
         f"{material}.normalCamera"
     )
 
+def connect_opacity_map(material, file_node, attribute):
+    """Fonction qui permet de connecter les maps d'Opacité / Transparency, en l'inversant avec un node intermédiaire."""
 
+    # Création du node pour inverser l'opacité
+    reverse_node = cmds.shadingNode(
+        "reverse",
+        asUtility=True,
+        name=f"{file_node}_Reverse"
+    )
+
+    # Connecter la texture au reverse node
+    cmds.connectAttr(
+        f"{file_node}.outColor",
+        f"{reverse_node}.input"
+    )
+
+    # Connecter le reverse node au mat
+    cmds.connectAttr(
+        f"{reverse_node}.output",
+        f"{material}.{attribute}"
+    )
 
 
 def connect_textures(material, file_nodes):
@@ -111,11 +131,23 @@ def connect_textures(material, file_nodes):
     # Parcourt les files nodes et leurs type de texture
     for file_node, texture_type in file_nodes:
 
+        # Gestion des normals maps
         if texture_type == "Normal":
             connect_normal_map(material, file_node, node_type)
             continue
 
-        # Récupère l'attribut qui correspond au type de textures (basecolor, metalic etc)
+        # Gestion des opacity maps
+        # Opacity vers Transparency (Lambert, Blinn et Phong)
+        if texture_type == "Opacity" and node_type in ["lambert", "blinn", "phong"]:
+            connect_opacity_map(material, file_node, "transparency")
+            continue
+        
+        # Transparency vers Opacity (Arnold Standard Surface et Standard Surface)
+        if texture_type == "Transparency" and node_type in ["aiStandardSurface", "standardSurface"]:
+            connect_opacity_map(material, file_node, "opacity")
+            continue
+
+        # Récupère l'attribut qui correspond au type de textures (basecolor, metallic etc)
         attribute = attributes.get(texture_type)
 
         # Connecte la texture au material si un attribut est compatible
@@ -125,7 +157,7 @@ def connect_textures(material, file_nodes):
             # Détermine le canal de sortie de la texture OutColor ou OutAlpha
             # (ORM ARM ORD à faire éventuellement)
             # AO peut aussi parfois être en outColor donc sRGB on doit gérer sa éventuellement
-            if texture_type in ["Base Color", "Emissive", "Specular"]:
+            if texture_type in ["Base Color", "Emissive", "Specular", "Opacity", "Transparency"]:
                 output = "outColor"
 
             else:
@@ -175,6 +207,7 @@ material_attributes = {
         "Specular": "specularColor",
         "Specular Level" : "specular"
     },
+
     "standardSurface": {
         "Base Color" : "baseColor",
         "Roughness": "specularRoughness",
@@ -184,18 +217,24 @@ material_attributes = {
         "Specular": "specularColor",
         "Specular Level" : "specular"
     },
+
     "lambert":{
         "Base Color" : "color",
-        "Emissive": "incandescence"
+        "Emissive": "incandescence",
+        "Transparency" : "transparency"
     },
+
     "blinn":{
         "Base Color" : "color",
         "Emissive": "incandescence",
-        "Specular": "specularColor"
+        "Specular": "specularColor",
+        "Transparency" : "transparency"
     },
+
     "phong":{
         "Base Color" : "color",
         "Emissive": "incandescence",
-        "Specular": "specularColor"
+        "Specular": "specularColor",
+        "Transparency" : "transparency"
     },
 }
