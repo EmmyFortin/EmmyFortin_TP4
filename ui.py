@@ -447,6 +447,21 @@ class TextureImporterMaterialCreator(QWidget):
                 "Roughness and Glossiness maps can't be used together."
                 "Please, select only one of these textures."
             )
+        
+        elif message_type == "multiple_packed_maps":
+            QMessageBox.warning(
+                self,
+                "Multiple Packed Maps Selected",
+                "Only one Packed Map can be use at a time."
+            )
+
+        elif message_type == "packed_map_conflict":
+            QMessageBox.warning(
+                self,
+                "Packed Maps Conflict",
+                "The selected Packed Map contains channels that conflict with other selected textures."
+                "Please remove the conflicting textures before continuing."
+            )
 
     def material_creation_process(self):
         """Récupère les infos des textures et des matériaux et créer le material."""
@@ -483,7 +498,23 @@ class TextureImporterMaterialCreator(QWidget):
         for texture_type in texture_types :
             if texture_type in material_creator.packed_map_channels:
                 packed_maps.append(texture_type)
-        
+
+        # Envoyer un message si plusieurs packed maps sont sélectionnées
+        if len(packed_maps) > 1:
+            self.create_message("multiple_packed_maps")
+            return
+
+        # Vérifie si ya des conflits entre les packed maps et les textures individuelles
+        for packed_map in packed_maps:
+            for channel_texture_type in material_creator.packed_map_channels[packed_map]:
+                if channel_texture_type in texture_types:
+                    self.create_message("packed_map_conflict")
+                    return
+
+        # Vérification supplémentaire pour la glossiness
+        if packed_maps and "Glossiness" in texture_types:
+            self.create_message("packed_map_conflict")
+            return
 
         
         # Transmet les infos à texture_importer
