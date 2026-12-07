@@ -1,4 +1,5 @@
 s'assurer que les normal map sont dans le bon type gl ou dx sinon faire flip green
+doit rajouter les préfixes pour convention UE pour dict texture_types
 
 gere le AO pour le is luminance
 

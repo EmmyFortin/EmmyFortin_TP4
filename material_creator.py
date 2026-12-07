@@ -125,7 +125,7 @@ def connect_textures(material, file_nodes):
             # Détermine le canal de sortie de la texture OutColor ou OutAlpha
             # (ORM ARM ORD à faire éventuellement)
             # AO peut aussi parfois être en outColor donc sRGB on doit gérer sa éventuellement
-            if texture_type in ["Base Color", "Emissive"]:
+            if texture_type in ["Base Color", "Emissive", "Specular"]:
                 output = "outColor"
 
             else:
@@ -172,7 +172,8 @@ material_attributes = {
         "Metallic" : "metalness",
         "Emissive": "emissionColor",
         "Opacity": "opacity",
-        "Specular": "specularColor"
+        "Specular": "specularColor",
+        "Specular Level" : "specular"
     },
     "standardSurface": {
         "Base Color" : "baseColor",
@@ -180,7 +181,8 @@ material_attributes = {
         "Metallic" : "metalness",
         "Emissive": "emissionColor",
         "Opacity": "opacity",
-        "Specular": "specularColor"
+        "Specular": "specularColor",
+        "Specular Level" : "specular"
     },
     "lambert":{
         "Base Color" : "color",
