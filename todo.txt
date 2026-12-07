@@ -9,6 +9,10 @@ gestion du canal de sortie pour orm arm ord
 
 pas perdre tout les textures quand on reselectionne (peut être ajouter un bouton add ou sinon on keep in memory ce qui est déjà sélectionée genre on efface pas la sélection)
 
+live update ? 
+ctrl z
+checker le devis
+
 Notes sur les textures de session 1 2 et 3
 Materials and Textures Notes
 
