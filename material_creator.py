@@ -46,6 +46,34 @@ def create_material(material_name, material_type, create_new_material):
         
     return material
 
+def get_shading_group(material):
+    """Récupère ou créer le Shading Group du material."""
+
+    # Retourne la liste de tout les attributs/ objets du type spécifié qui sont connecté à l'objet visé (material)
+    shading_groups = cmds.listConnections(
+        material,
+        type="shadingEngine"
+    )
+
+    # Si un shading group existe déjà
+    if shading_groups:
+        return shading_groups[0]
+
+    # Création d'un shading group
+    shading_group = cmds.sets(
+        renderable=True,
+        noSurfaceShader=True,
+        empty=True,
+        name=f"SG_{shading_group}"
+    )
+
+    # Connexion du material au Shading Group
+    cmds.connectAttr(
+        f"{material}.outColor",
+        f"{shading_group}.surfaceShader"
+    )
+
+    return shading_group
 
 def connect_normal_map(material, file_node, node_type):
     """Crée et connecte la normal map au material."""
@@ -75,8 +103,6 @@ def connect_normal_map(material, file_node, node_type):
 
         output = "outValue"
 
-
-    
     # MAYA BUMP 2D
     elif normal_node_type == "bump2d":
 
@@ -95,6 +121,7 @@ def connect_normal_map(material, file_node, node_type):
         f"{normal_node}.{output}",
         f"{material}.normalCamera"
     )
+
 
 def connect_opacity_map(material, file_node, attribute):
     """Fonction qui permet de connecter les maps d'Opacité / Transparency, en l'inversant avec un node intermédiaire."""
@@ -116,6 +143,31 @@ def connect_opacity_map(material, file_node, attribute):
     cmds.connectAttr(
         f"{reverse_node}.output",
         f"{material}.{attribute}"
+    )
+
+def connect_displacement_map(material, file_node):
+    """Connecte la Height Map au Shading Group."""
+
+    # Récupère ou crée le shading group
+    shading_group = get_shading_group(material)
+
+    # Création du node displacement shader 
+    displacement_node = cmds.shadingNode(
+        "displacementShader",
+        asShader=True,
+        name=f"{displacement_node}_Displacement"
+    )
+
+    # Connection de la texture au displacement shader node
+    cmds.connectAttr(
+        f"{file_node}.outAlpha",
+        f"{displacement_node}.displacement"
+    )
+
+    # Connection du displacement shader au shading group
+    cmds.connectAttr(
+        f"{displacement_node}.displacement",
+        f"{shading_group}.displacementShader"
     )
 
 
@@ -146,6 +198,11 @@ def connect_textures(material, file_nodes):
         if texture_type == "Transparency" and node_type in ["aiStandardSurface", "standardSurface"]:
             connect_opacity_map(material, file_node, "opacity")
             continue
+
+        # Gestion des height maps
+        if texture_type == "Height":
+            connect_displacement_map(material, file_node)
+
 
         # Récupère l'attribut qui correspond au type de textures (basecolor, metallic etc)
         attribute = attributes.get(texture_type)

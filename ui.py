@@ -458,12 +458,14 @@ class TextureImporterMaterialCreator(QWidget):
         if not create_new_material and not texture_infos:
             self.create_message("no_changes")
             return
+        
         # Transmet les infos à texture_importer
         file_nodes = texture_importer.create_file_nodes(texture_infos)
         print(file_nodes)
 
-        # Transmet les infos à material_creator
+        # Transmet les infos du ui à material_creator
         material = material_creator.create_material(material_name, material_type, create_new_material)
+        # Transmet les infos de textures_importer à material_creator
         material_creator.connect_textures(material, file_nodes)
 
 
