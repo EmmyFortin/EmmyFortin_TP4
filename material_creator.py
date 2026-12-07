@@ -192,7 +192,7 @@ def connect_glossiness_map(material, file_node, attribute):
         f"{material}.{attribute}"
     )
 
-def connect_phong_glossiness_map(material, file_node):
+def connect_phong_roughness_glossiness_map(material, file_node, texture_type):
     """Convertit la Glossiness Map pour un Phong."""
 
     # Création du node remap value pour convertir
@@ -202,10 +202,15 @@ def connect_phong_glossiness_map(material, file_node):
         name=f"{file_node}_Remap"
     )
 
-    # On doit configurer les valeurs des outputs
+    # On doit configurer les valeurs des outputs selon le texture type (glossiness ou roughness)
     # Valeur à tester
-    cmds.setAttr(f"{remap_node}.outputMin", 2)
-    cmds.setAttr(f"{remap_node}.outputMax", 100)
+    if texture_type == "Glossiness":
+        cmds.setAttr(f"{remap_node}.outputMin", 2)
+        cmds.setAttr(f"{remap_node}.outputMax", 100)
+
+    else:
+        cmds.setAttr(f"{remap_node}.outputMin", 100)
+        cmds.setAttr(f"{remap_node}.outputMax", 2)
 
     # Connecter la texture au remap value node
     cmds.connectAttr(
@@ -218,8 +223,6 @@ def connect_phong_glossiness_map(material, file_node):
         f"{remap_node}.outValue",
         f"{material}.cosinePower"
     )
-
-
 
 
 def connect_ambient_occlusion_map(material, file_node, node_type):
@@ -329,9 +332,15 @@ def connect_textures(material, file_nodes):
                 connect_glossiness_map(material, file_node, "eccentricity")
 
             elif node_type == "phong":
-                connect_glossiness_map(material, file_node)
+                connect_phong_roughness_glossiness_map(material, file_node, texture_type)
 
             continue
+
+        # Gestion de la roughness pour Phong
+        if texture_type == "Roughness" and node_type == "phong":
+            connect_phong_roughness_glossiness_map(material, file_node, texture_type)
+            continue
+
 
         # Gestion des Ambient Occlusion Maps
         if texture_type == "Ambien Occulsion":
@@ -420,7 +429,8 @@ material_attributes = {
         "Base Color" : "color",
         "Emissive": "incandescence",
         "Specular": "specularColor",
-        "Transparency" : "transparency"
+        "Transparency" : "transparency",
+        "Roughness" : "eccentricity"
     },
 
     "phong":{
