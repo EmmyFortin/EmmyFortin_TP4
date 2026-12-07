@@ -9,3 +9,89 @@ gestion du canal de sortie pour orm arm ord
 
 pas perdre tout les textures quand on reselectionne (peut être ajouter un bouton add ou sinon on keep in memory ce qui est déjà sélectionée genre on efface pas la sélection)
 
+Notes sur les textures de session 1 2 et 3
+Materials and Textures Notes
+
+UE 5 use DX
+
+For more info see notion doc in private pages
+---------------------------------------
+
+Texture Naming 
+
+T_PaintedWood_D  (diffuse)
+T_PaintedWood_N  (normal)
+T_PaintedWood_R (roughness)
+T_PaintedWood_M (metalness)
+T_PaintedWood_A (alpha or opacity)
+T_PaintedWood_AO (Ambient Occlusion)
+
+---------------------------------------
+
+Texture Compression by type
+
+Diffuse (Base Color) -> COMPRESSION : Default BC1 or BC3 with A -> TEXTURE : sRBG ON
+Normal -> COMPRESSION : Normalmap BC5 -> TEXTURE : sRBG OFF
+Roughness -> COMPRESSION : Masks no sRGB -> TEXTURE : sRBG OFF
+Metalness or Metallic -> COMPRESSION : Masks no sRGB -> TEXTURE : sRBG OFF
+Opacity or Alpha -> COMPRESSION : Masks no sRGB -> TEXTURE : sRBG OFF
+Height -> COMPRESSION : Grayscale or VectorDisplacement or Mask no sRBG -> TEXTURE : sRBG OFF
+Ambient Occlusion -> COMPRESSION : Masks no sRGB -> TEXTURE : sRBG OFF
+Displacement -> COMPRESSION : Grayscale or Half Float R16F(plus de précisions dans les détails) -> TEXTURE : sRBG OFF
+
+
+https://partinrealestate.com/wp-content/uploads/2024/08/cheap-old-houses.jpg
+https://ap.rdcpix.com/4bcedbcfda98dca40697fab6d2d682c9l-m3030731908rd-w480_h360.webp
+
+
+GLTF names
+
+ex: 
+gltf_embedded_channels_R → Ambient Occlusion
+gltf_embedded_channels_G → Roughness
+gltf_embedded_channels_B → Metallic
+
+R = Occlusion (AO)
+G = Roughness
+B = Metallic
+
+
+
+------------------------------------------------------------------------------------------
+For Maya 
+Maya is GL (+Y)
+
+BaseColor -> SRGB -> Alpha is luminance OFF
+
+Normal -> RAW -> Alpha is luminance OFF
+
+Roughness / Glossiness -> RAW -> Alpha is luminance ON
+
+Metallic / Metalness -> RAW -> Alpha is luminance ON
+
+Height / Bump / Displacement -> RAW -> Alpha is luminance ON
+
+Opacity / Transparency -> RAW -> Alpha is luminance ON
+
+AO -> RAW  -> Alpha is luminance ON OR OFF
+
+Emissive Color -> SRGB -> Alpha is luminance OFF
+
+ORM / ORD / ARM -> RAW -> Alpha is luminance OFF
+
+Specular Color -> SRGB -> Alpha is luminance OFF
+
+Specular Level / Specular Weight -> RAW -> Alpha is luminance ON
+
+
+
+When to use Luminance OFF for AO
+When you connect Out Color (RGB) into a color math node—most commonly multiplying it with your Base Color using an aiMultiply or multiplyDivide node.
+
+When to use Luminance ON for AO
+You connect Out Alpha (a single float channel) into a scalar/float input—such as a shader's dedicated Ambient Occlusion input, a Mix factor, or a Specular/Coat weight.
+
+
+Normal map connection :
+Connection: Out Color -> aiNormalMap (or bump2d set to Tangent Space Normals) -> Shader's Normal Camera
+
