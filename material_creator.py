@@ -46,6 +46,7 @@ def create_material(material_name, material_type, create_new_material):
         
     return material
 
+
 def get_shading_group(material):
     """Récupère ou créer le Shading Group du material."""
 
@@ -170,6 +171,66 @@ def connect_displacement_map(material, file_node):
         f"{shading_group}.displacementShader"
     )
 
+def connect_ambient_occlusion_map(material, file_node, node_type):
+    """Combine l'Ambient Occlusion avec la Base Color via un node intermédaire multiplyDivide."""
+
+    # Récupère l'attribut de Base Color du mat
+    attribute = material_attributes[node_type]["Base Color"]
+
+    # Récupère la connexion actuelle de la base color
+    base_color_connection = cmds.listConnections(
+        f"{material}.{attribute}",
+        source=True,
+        destination=False,
+        plugs=True
+    )
+
+    # Création du multiplyDivde node
+    multiply_node = cmds.shadingNode(
+        "multiplyDivide",
+        asUtility=True,
+        name=f"{file_node}_Multiply"
+    )
+
+    # Configurer l'opération en multiply (pour être sur car peut être changer en power et divide)
+    cmds.setAttr(f"{multiply_node}.operation", 1)
+
+    # Vérifie si une texture est déjà connectée au base color
+    if base_color_connection:
+        # on doit déconnecter :(
+        cmds.disconnectAttr(
+            base_color_connection[0],
+            f"{material}.{attribute}"
+        )
+
+        # on la connecte au premier input du multiply node
+        cmds.connectAttr(
+            base_color_connection[0],
+            f"{multiply_node}.input1"
+        )
+
+    # Si ya pas rien de connecter dans le base color on récupère la couleur actuelle du mat
+    else:
+        color = cmds.getAttr(f"{material}.{attribute}")[0]
+
+        cmds.setAttr(
+            f"{multiply_node}.input1",
+            *color,
+            type="float3"
+        )
+
+    # On connecte l'ambient occlusion au multiply node
+    cmds.connectAttr(
+        f"{file_node}.outColor",
+        f"{multiply_node}.input2"
+    )
+
+    # Enfin on connecte l'ambient occlusion au mat
+    cmds.connectAttr(
+        f"{multiply_node}.output",
+        f"{material}.{attribute}"
+    )
+
 
 def connect_textures(material, file_nodes):
     """Connecte les textures au matériau selon leur type."""
@@ -179,6 +240,9 @@ def connect_textures(material, file_nodes):
 
     # Récupère les attributs compatibles avec le matériau
     attributes = material_attributes.get(node_type, {})
+
+    # Fait en sorte que l'ambient occlusion soit en dernière place dans la liste car elle doit être traité en dernier pour pas faire de conflit avec la base color
+    file_nodes = sorted(file_nodes, key=lambda texture: texture[1] == "Ambient Occlusion")
 
     # Parcourt les files nodes et leurs type de texture
     for file_node, texture_type in file_nodes:
@@ -202,6 +266,12 @@ def connect_textures(material, file_nodes):
         # Gestion des height maps
         if texture_type == "Height":
             connect_displacement_map(material, file_node)
+            continue
+
+        # Gestion des Ambient Occlusion Maps
+        if texture_type == "Ambien Occulsion":
+            connect_ambient_occlusion_map(material, file_node, node_type)
+            continue
 
 
         # Récupère l'attribut qui correspond au type de textures (basecolor, metallic etc)
