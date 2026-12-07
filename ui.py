@@ -477,6 +477,14 @@ class TextureImporterMaterialCreator(QWidget):
             self.create_message("roughness_glossiness_conflict")
             return
 
+        # Pour éviter un conflit entre les packeds map et les autres textures
+        # On récupère les ou la packed maps sélectionnées
+        packed_maps = []
+        for texture_type in texture_types :
+            if texture_type in material_creator.packed_map_channels:
+                packed_maps.append(texture_type)
+        
+
         
         # Transmet les infos à texture_importer
         file_nodes = texture_importer.create_file_nodes(texture_infos)

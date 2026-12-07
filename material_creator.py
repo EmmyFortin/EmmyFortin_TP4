@@ -145,7 +145,7 @@ def connect_opacity_map(material, file_node, attribute):
         f"{material}.{attribute}"
     )
 
-def connect_displacement_map(material, file_node):
+def connect_displacement_map(material, file_node, output="outAlpha"):
     """Connecte la Height Map au Shading Group."""
 
     # Récupère ou crée le shading group
@@ -160,7 +160,7 @@ def connect_displacement_map(material, file_node):
 
     # Connection de la texture au displacement shader node
     cmds.connectAttr(
-        f"{file_node}.outAlpha",
+        f"{file_node}.{output}",
         f"{displacement_node}.displacement"
     )
 
@@ -192,7 +192,7 @@ def connect_glossiness_map(material, file_node, attribute):
         f"{material}.{attribute}"
     )
 
-def connect_phong_roughness_glossiness_map(material, file_node, texture_type):
+def connect_phong_roughness_glossiness_map(material, file_node, texture_type, output="outAlpha"):
     """Convertit la Glossiness Map pour un Phong."""
 
     # Création du node remap value pour convertir
@@ -214,7 +214,7 @@ def connect_phong_roughness_glossiness_map(material, file_node, texture_type):
 
     # Connecter la texture au remap value node
     cmds.connectAttr(
-        f"{file_node}.outAlpha",
+        f"{file_node}.{output}",
         f"{remap_node}.inputValue"
     )
 
@@ -224,8 +224,49 @@ def connect_phong_roughness_glossiness_map(material, file_node, texture_type):
         f"{material}.cosinePower"
     )
 
+def connect_packed_map(material, file_node, node_type, texture_type):
+    """Connection des maps packées selon leur différents channel."""
 
-def connect_ambient_occlusion_map(material, file_node, node_type):
+    # Récupère les channels des maps packed
+    channels = packed_map_channels[texture_type]
+
+    # Récupère les attributs du mat
+    attributes = material_attributes.get(node_type, {})
+
+    # Parcourt les types de textures et leurs channels
+    for channel_texture_type, output in channels.items():
+
+        # Ambient Occlusion
+        if channel_texture_type == "Ambient Occlusion":
+            connect_ambient_occlusion_map(
+                material, file_node, node_type, output
+            )
+            continue
+
+        # Height / Displacement 
+        if channel_texture_type == "Height":
+            connect_displacement_map(material, file_node, output)
+            continue
+
+        # Roughness pour Phong
+        if channel_texture_type == "Roughness" and node_type == "phong":
+            connect_phong_roughness_glossiness_map(
+                material, file_node, channel_texture_type, output
+            )
+            continue
+
+        # Connexions directes
+        # Récupère l'attribut qui correspond au type de textures (basecolor, metallic, roughness etc)
+        attribute = attributes.get(channel_texture_type)
+
+        # Connecter la texture au material
+        if attribute:
+            cmds.connectAttr(
+                f"{file_node}.{output}",
+                f"{material}.{attribute}"
+            )
+
+def connect_ambient_occlusion_map(material, file_node, node_type, output="outColor"):
     """Combine l'Ambient Occlusion avec la Base Color via un node intermédaire multiplyDivide."""
 
     # Récupère l'attribut de Base Color du mat
@@ -273,11 +314,20 @@ def connect_ambient_occlusion_map(material, file_node, node_type):
             type="float3"
         )
 
-    # On connecte l'ambient occlusion au multiply node
-    cmds.connectAttr(
-        f"{file_node}.outColor",
-        f"{multiply_node}.input2"
-    )
+    if output == "outColor":
+        # On connecte l'ambient occlusion au multiply node
+        cmds.connectAttr(
+            f"{file_node}.{output}",
+            f"{multiply_node}.input2"
+        )
+
+    else:
+        # Pour ARM/ORM et ORD
+        for axis in ["X", "Y", "Z"]:
+            cmds.connectAttr(
+                f"{file_node}.{output}",
+                f"{multiply_node}.input2{axis}"
+        )
 
     # Enfin on connecte l'ambient occlusion au mat
     cmds.connectAttr(
@@ -295,9 +345,12 @@ def connect_textures(material, file_nodes):
     # Récupère les attributs compatibles avec le matériau
     attributes = material_attributes.get(node_type, {})
 
-    # Fait en sorte que l'ambient occlusion soit en dernière place dans la liste 
-    # car elle doit être traité en dernier pour pas faire de conflit avec la base color
-    file_nodes = sorted(file_nodes, key=lambda texture: texture[1] == "Ambient Occlusion")
+    # Fait en sorte que l'ambient occlusion et les maps packed soient en dernière place dans la liste 
+    # car elles doivent être traitées en dernier pour pas faire de conflit avec la base color
+    file_nodes = sorted(
+        file_nodes, 
+        key=lambda texture: texture[1] in ["Ambient Occlusion", "ARM", "ORM", "ORD"]
+    )
 
     # Parcourt les files nodes et leurs type de texture
     for file_node, texture_type in file_nodes:
@@ -343,8 +396,13 @@ def connect_textures(material, file_nodes):
 
 
         # Gestion des Ambient Occlusion Maps
-        if texture_type == "Ambien Occulsion":
+        if texture_type == "Ambient Occulsion":
             connect_ambient_occlusion_map(material, file_node, node_type)
+            continue
+
+        # Gestion des Packed Maps
+        if texture_type in packed_map_channels:
+            connect_packed_map(material, file_node, texture_type, node_type)
             continue
 
 
@@ -376,6 +434,27 @@ def connect_textures(material, file_nodes):
                     cmds.setAttr(f"{material}.emission", 1)
 
 
+# Dict pour les maps packed
+packed_map_channels = {
+    "ARM" : {
+        "Ambient Occulsion" : "outColorR",
+        "Roughness" : "outColorG",
+        "Metallic" : "outColorB"
+    },
+
+    "ORM" : {
+        "Ambient Occulsion" : "outColorR",
+        "Roughness" : "outColorG",
+        "Metallic" : "outColorB"
+    },
+
+    "ORD" : {
+        "Ambient Occulsion" : "outColorR",
+        "Roughness" : "outColorG",
+        "Height" : "outColorB"
+    },
+
+}
 # Dict pour les types de normal map
 normal_map_nodes = {
     "aiStandardSurface": "aiNormalMap",
