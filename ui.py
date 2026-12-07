@@ -440,6 +440,14 @@ class TextureImporterMaterialCreator(QWidget):
                 "Please, in order to modified an already exisiting material, select textures."
             )
 
+        elif message_type == "roughness_glossiness_conflict":
+            QMessageBox.warning(
+                self,
+                "Texture Conflict",
+                "Roughness and Glossiness maps can't be used together."
+                "Please, select only one of these textures."
+            )
+
     def material_creation_process(self):
         """Récupère les infos des textures et des matériaux et créer le material."""
 
@@ -458,6 +466,17 @@ class TextureImporterMaterialCreator(QWidget):
         if not create_new_material and not texture_infos:
             self.create_message("no_changes")
             return
+
+        # Pour éviter un conflit entre la roughness et la glossiness car on peut pas avoir les deux. 
+        # texture[1] = type de texture et texture = file_path
+        texture_types = [texture[1] for texture in texture_infos]
+
+        # Vérifie si on a une roughness et une glossiness
+        if "Roughness" in texture_types and "Glossiness" in texture_types:
+            # On veut donner afficher un message
+            self.create_message("roughness_glossiness_conflict")
+            return
+
         
         # Transmet les infos à texture_importer
         file_nodes = texture_importer.create_file_nodes(texture_infos)

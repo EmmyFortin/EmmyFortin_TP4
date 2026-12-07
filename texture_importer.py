@@ -163,7 +163,6 @@ texture_types = {
 
     "Opacity" : [
         "opacity", "alpha", "mask"
-
     ],
 
     "Transparency" : [

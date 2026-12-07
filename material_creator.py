@@ -101,7 +101,6 @@ def connect_normal_map(material, file_node, node_type):
             f"{file_node}.outColor",
             f"{normal_node}.input"
         )
-
         output = "outValue"
 
     # MAYA BUMP 2D
@@ -170,6 +169,58 @@ def connect_displacement_map(material, file_node):
         f"{displacement_node}.displacement",
         f"{shading_group}.displacementShader"
     )
+
+def connect_glossiness_map(material, file_node, attribute):
+    """Inverse la Glossiness Map pour l'avoir en Roughness."""
+
+    # Création du node pour inverser la Glossiness
+    reverse_node = cmds.shadingNode(
+        "reverse",
+        asUtility=True,
+        name=f"{file_node}_Reverse"
+    )
+
+    # Connecter la texture au reverse node
+    cmds.connectAttr(
+        f"{file_node}.outAlpha",
+        f"{reverse_node}.inputX"
+    )
+
+    # Connecter le reverse node au mat
+    cmds.connectAttr(
+        f"{reverse_node}.outputX",
+        f"{material}.{attribute}"
+    )
+
+def connect_phong_glossiness_map(material, file_node):
+    """Convertit la Glossiness Map pour un Phong."""
+
+    # Création du node remap value pour convertir
+    remap_node = cmds.shadingNode(
+        "remapValue",
+        asUtility=True,
+        name=f"{file_node}_Remap"
+    )
+
+    # On doit configurer les valeurs des outputs
+    # Valeur à tester
+    cmds.setAttr(f"{remap_node}.outputMin", 2)
+    cmds.setAttr(f"{remap_node}.outputMax", 100)
+
+    # Connecter la texture au remap value node
+    cmds.connectAttr(
+        f"{file_node}.outAlpha",
+        f"{remap_node}.inputValue"
+    )
+
+    # Connecter la texture au remap value node
+    cmds.connectAttr(
+        f"{remap_node}.outValue",
+        f"{material}.cosinePower"
+    )
+
+
+
 
 def connect_ambient_occlusion_map(material, file_node, node_type):
     """Combine l'Ambient Occlusion avec la Base Color via un node intermédaire multiplyDivide."""
@@ -241,7 +292,8 @@ def connect_textures(material, file_nodes):
     # Récupère les attributs compatibles avec le matériau
     attributes = material_attributes.get(node_type, {})
 
-    # Fait en sorte que l'ambient occlusion soit en dernière place dans la liste car elle doit être traité en dernier pour pas faire de conflit avec la base color
+    # Fait en sorte que l'ambient occlusion soit en dernière place dans la liste 
+    # car elle doit être traité en dernier pour pas faire de conflit avec la base color
     file_nodes = sorted(file_nodes, key=lambda texture: texture[1] == "Ambient Occlusion")
 
     # Parcourt les files nodes et leurs type de texture
@@ -268,13 +320,26 @@ def connect_textures(material, file_nodes):
             connect_displacement_map(material, file_node)
             continue
 
+        # Gestion de la glossiness
+        if texture_type == "Glossiness":
+            if node_type in ["aiStandardSurface", "standardSurface"]:
+                connect_glossiness_map(material, file_node, "specularRoughness")
+
+            elif node_type == "blinn":
+                connect_glossiness_map(material, file_node, "eccentricity")
+
+            elif node_type == "phong":
+                connect_glossiness_map(material, file_node)
+
+            continue
+
         # Gestion des Ambient Occlusion Maps
         if texture_type == "Ambien Occulsion":
             connect_ambient_occlusion_map(material, file_node, node_type)
             continue
 
 
-        # Récupère l'attribut qui correspond au type de textures (basecolor, metallic etc)
+        # Récupère l'attribut qui correspond au type de textures (basecolor, metallic, roughness etc)
         attribute = attributes.get(texture_type)
 
         # Connecte la texture au material si un attribut est compatible
@@ -290,7 +355,7 @@ def connect_textures(material, file_nodes):
             else:
                 output = "outAlpha"
 
-            # Connect la texture au material
+            # Connecter la texture au material
             cmds.connectAttr(
                 f"{file_node}.{output}",
                 f"{material}.{attribute}"
