@@ -347,11 +347,37 @@ def connect_ambient_occlusion_map(material, file_node, node_type, output="outCol
         plugs=True
     )
 
+    # Vérifie si un node Ambient Occlusion existe déjà 
+    existing_multiply_node = None
+
+    if base_color_connection:
+        # Récupère le nom du node connecté à la base color
+        connected_node = base_color_connection[0].split(".")[0]
+
+        # Vérifie si c'est un multiply divide créer par l'outil
+        if cmds.nodeType(connected_node) == "multiplyDivide":
+
+            if cmds.attributeQuery(
+                "is_ao_node",
+                node=connected_node,
+                exists=True
+            ):
+                existing_multiply_node = connected_node
+
+# working here next
     # Création du multiplyDivde node
     multiply_node = cmds.shadingNode(
         "multiplyDivide",
         asUtility=True,
         name=f"{file_node}_Multiply"
+    )
+
+    # Identifie le node comme un node Ambient Occlusion créé par l'outil pour pas mélangé avec les autres multiply dans maya
+    cmds.addAttr(
+        multiply_node,
+        longName="is_ao_node",
+        attributeType="bool",
+        defaultValue=True
     )
 
     # Configurer l'opération en multiply (pour être sur car peut être changer en power et divide)
