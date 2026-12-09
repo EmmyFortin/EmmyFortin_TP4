@@ -24,6 +24,17 @@ def existing_material_name(material_name):
     """Vérifie si le nom du material existe déjà."""
     return cmds.objExists(material_name)
 
+def has_existing_connection(material, attribute):
+    """Vérifie si une texture (attribute) possède déjà une connexion entrante."""
+
+    connections = cmds.listConnections(
+        f"{material}.{attribute}",
+        source=True,
+        destination=False
+    )
+
+    # Retourne un bool selon la valeur de connections
+    return bool(connections)
 
 def create_material(material_name, material_type, create_new_material):
     """Crée un nouveau matériau ou utilise un material déjà existant dans Maya."""
@@ -396,7 +407,7 @@ def connect_textures(material, file_nodes):
 
 
         # Gestion des Ambient Occlusion Maps
-        if texture_type == "Ambient Occulsion":
+        if texture_type == "Ambient Occlusion":
             connect_ambient_occlusion_map(material, file_node, node_type)
             continue
 
@@ -471,12 +482,14 @@ material_types = {
     "Lambert" : "lambert",
     "Blinn" : "blinn",
     "Phong" : "phong"
-
 }
 
-# Dict des attributs des différents types de materials
-# va falloir ajouter aussi les autres maps
-# normal map traité séparément car a besoin d'un node intermédiaire
+# Dict des attributs (de destinations) des différents types de materials.
+# Utilisé pour les connexions directes et la vérification
+# des connexions existantes
+# Les maps nécessitant des nodes intermédiaires sont
+# traitées séparément dans leurs fonctions respectives.
+
 material_attributes = {
     "aiStandardSurface": {
         "Base Color" : "baseColor",
@@ -485,7 +498,11 @@ material_attributes = {
         "Emissive": "emissionColor",
         "Opacity": "opacity",
         "Specular": "specularColor",
-        "Specular Level" : "specular"
+        "Specular Level" : "specular",
+        # Pour vérifier si plusieurs même textures sélectionnées en meme temps
+        "Normal" : "normalCamera",
+        "Transparency": "opacity",
+        "Glossiness" : "specularRoughness"
     },
 
     "standardSurface": {
@@ -495,13 +512,21 @@ material_attributes = {
         "Emissive": "emissionColor",
         "Opacity": "opacity",
         "Specular": "specularColor",
-        "Specular Level" : "specular"
+        "Specular Level" : "specular",
+        # Pour vérifier si plusieurs même textures sélectionnées en meme temps
+        "Normal" : "normalCamera",
+        "Transparency": "opacity",
+        "Glossiness" : "specularRoughness"
     },
 
     "lambert":{
         "Base Color" : "color",
         "Emissive": "incandescence",
-        "Transparency" : "transparency"
+        "Transparency" : "transparency",
+        # Pour vérifier si plusieurs même textures sélectionnées en meme temps
+        "Normal" : "normalCamera",
+        "Opacity" : "transparency"
+
     },
 
     "blinn":{
@@ -509,13 +534,22 @@ material_attributes = {
         "Emissive": "incandescence",
         "Specular": "specularColor",
         "Transparency" : "transparency",
-        "Roughness" : "eccentricity"
+        "Roughness" : "eccentricity",
+        # Pour vérifier si plusieurs même textures sélectionnées en meme temps
+        "Normal" : "normalCamera",
+        "Opacity" : "transparency",
+        "Glossiness" : "eccentricity"
     },
 
     "phong":{
         "Base Color" : "color",
         "Emissive": "incandescence",
         "Specular": "specularColor",
-        "Transparency" : "transparency"
+        "Transparency" : "transparency",
+        # Pour vérifier si plusieurs même textures sélectionnées en meme temps
+        "Normal" : "normalCamera",
+        "Opacity" : "transparency",
+        "Roughness" : "cosinePower",
+        "Glossiness" : "cosinePower"
     },
 }

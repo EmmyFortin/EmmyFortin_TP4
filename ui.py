@@ -463,6 +463,28 @@ class TextureImporterMaterialCreator(QWidget):
                 "Please remove the conflicting textures before continuing."
             )
 
+        elif message_type == "duplicate_texture_type":
+            QMessageBox.warning(
+                self,
+                "Duplicate Texture Type",
+                "More than one texture of the same type have been selected."
+                "Please select only one texture per texture type."
+            )
+
+        elif message_type == "replace_texture_confirmation":
+            answer =  QMessageBox.question(
+                self,
+                "Existing Texture Connections",
+                "Some texture attributes are already connected."
+                "Do you want to replace the exisiting connections ?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No
+            )
+
+            return answer == QMessageBox.StandardButton.Yes
+
+
+
     def material_creation_process(self):
         """Récupère les infos des textures et des matériaux et créer le material."""
 
@@ -485,6 +507,12 @@ class TextureImporterMaterialCreator(QWidget):
         # Pour éviter un conflit entre la roughness et la glossiness car on peut pas avoir les deux. 
         # texture[1] = type de texture et texture = file_path
         texture_types = [texture[1] for texture in texture_infos]
+
+        # Vérifie si un même type de texture est sélectionné plus d'une fois
+        for texture_type in texture_types:
+            if texture_types.count(texture_type) > 1:
+                self.create_message("duplicate_texture_type")
+                return
 
         # Vérifie si on a une roughness et une glossiness
         if "Roughness" in texture_types and "Glossiness" in texture_types:

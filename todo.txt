@@ -12,6 +12,14 @@ pas perdre tout les textures quand on reselectionne (peut être ajouter un bouto
 live update ? 
 ctrl z
 checker le devis
+.mod
+.readme
+
+
+
+
+
+
 
 Notes sur les textures de session 1 2 et 3
 Materials and Textures Notes
