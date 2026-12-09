@@ -33,9 +33,40 @@ def has_existing_connection(material, texture_infos):
     # Récupère les attributs compatible avec le mat
     attributes = material_attributes.get(node_type, {})
 
+    # Liste des types de textures à vérifier
+    texture_types = []
+
     # Parcourt les textures sélectionnées
     for texture in texture_infos:
         texture_type = texture[1]
+
+        # Si c'est une packed map, on récupère les types de texture
+        if texture_type in packed_map_channels:
+            texture_types.extend(packed_map_channels[texture_type].keys())
+
+        else: 
+            texture_types.append(texture_type)
+
+    # Parcourt les types de texture à vérifier
+    for texture_type in texture_types:
+        # Vérification pour le height
+        if texture_type == "Height":
+            shading_groups = cmds.listConnections(
+                material,
+                type="shadingEngine"
+            )
+
+            if shading_groups:
+                connections = cmds.listConnections(
+                    f"{shading_groups[0]}.displacementShader",
+                    source=True,
+                    destination=False
+                )
+
+                if connections:
+                    return True
+            continue
+            
 
         # Récupère l'attribut correspondant
         attribute = attributes.get(texture_type)
@@ -95,7 +126,7 @@ def get_shading_group(material):
         renderable=True,
         noSurfaceShader=True,
         empty=True,
-        name=f"SG_{shading_group}"
+        name=f"SG_{material}"
     )
 
     # Connexion du material au Shading Group
@@ -146,10 +177,11 @@ def connect_normal_map(material, file_node, node_type):
 
         output = "outNormal"
 
-    # Connecte aiNormalMap au mat
+    # Connecte le node intermédiaire au mat
     cmds.connectAttr(
         f"{normal_node}.{output}",
-        f"{material}.normalCamera"
+        f"{material}.normalCamera",
+        force=True
     )
 
 
@@ -172,7 +204,8 @@ def connect_opacity_map(material, file_node, attribute):
     # Connecter le reverse node au mat
     cmds.connectAttr(
         f"{reverse_node}.output",
-        f"{material}.{attribute}"
+        f"{material}.{attribute}",
+        force=True
     )
 
 def connect_displacement_map(material, file_node, output="outAlpha"):
@@ -185,7 +218,7 @@ def connect_displacement_map(material, file_node, output="outAlpha"):
     displacement_node = cmds.shadingNode(
         "displacementShader",
         asShader=True,
-        name=f"{displacement_node}_Displacement"
+        name=f"{file_node}_Displacement"
     )
 
     # Connection de la texture au displacement shader node
@@ -197,7 +230,8 @@ def connect_displacement_map(material, file_node, output="outAlpha"):
     # Connection du displacement shader au shading group
     cmds.connectAttr(
         f"{displacement_node}.displacement",
-        f"{shading_group}.displacementShader"
+        f"{shading_group}.displacementShader",
+        force=True
     )
 
 def connect_glossiness_map(material, file_node, attribute):
@@ -219,7 +253,8 @@ def connect_glossiness_map(material, file_node, attribute):
     # Connecter le reverse node au mat
     cmds.connectAttr(
         f"{reverse_node}.outputX",
-        f"{material}.{attribute}"
+        f"{material}.{attribute}",
+        force=True
     )
 
 def connect_phong_roughness_glossiness_map(material, file_node, texture_type, output="outAlpha"):
@@ -251,10 +286,11 @@ def connect_phong_roughness_glossiness_map(material, file_node, texture_type, ou
     # Connecter la texture au remap value node
     cmds.connectAttr(
         f"{remap_node}.outValue",
-        f"{material}.cosinePower"
+        f"{material}.cosinePower",
+        force=True
     )
 
-def connect_packed_map(material, file_node, node_type, texture_type):
+def connect_packed_map(material, file_node, texture_type, node_type):
     """Connection des maps packées selon leur différents channel."""
 
     # Récupère les channels des maps packed
@@ -293,7 +329,8 @@ def connect_packed_map(material, file_node, node_type, texture_type):
         if attribute:
             cmds.connectAttr(
                 f"{file_node}.{output}",
-                f"{material}.{attribute}"
+                f"{material}.{attribute}",
+                force=True
             )
 
 def connect_ambient_occlusion_map(material, file_node, node_type, output="outColor"):
@@ -440,7 +477,6 @@ def connect_textures(material, file_nodes):
         attribute = attributes.get(texture_type)
 
         # Connecte la texture au material si un attribut est compatible
-        # pour pas écraser une connexion existante j'ai pas mis force true. Je vais l'ajouter éventuellement 
         if attribute:
 
             # Détermine le canal de sortie de la texture OutColor ou OutAlpha
@@ -455,7 +491,8 @@ def connect_textures(material, file_nodes):
             # Connecter la texture au material
             cmds.connectAttr(
                 f"{file_node}.{output}",
-                f"{material}.{attribute}"
+                f"{material}.{attribute}",
+                force=True
             )
 
             # Active l'émission pour les standard surface
@@ -467,19 +504,19 @@ def connect_textures(material, file_nodes):
 # Dict pour les maps packed
 packed_map_channels = {
     "ARM" : {
-        "Ambient Occulsion" : "outColorR",
+        "Ambient Occlusion" : "outColorR",
         "Roughness" : "outColorG",
         "Metallic" : "outColorB"
     },
 
     "ORM" : {
-        "Ambient Occulsion" : "outColorR",
+        "Ambient Occlusion" : "outColorR",
         "Roughness" : "outColorG",
         "Metallic" : "outColorB"
     },
 
     "ORD" : {
-        "Ambient Occulsion" : "outColorR",
+        "Ambient Occlusion" : "outColorR",
         "Roughness" : "outColorG",
         "Height" : "outColorB"
     },
