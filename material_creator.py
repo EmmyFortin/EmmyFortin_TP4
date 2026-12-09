@@ -24,17 +24,36 @@ def existing_material_name(material_name):
     """Vérifie si le nom du material existe déjà."""
     return cmds.objExists(material_name)
 
-def has_existing_connection(material, attribute):
-    """Vérifie si une texture (attribute) possède déjà une connexion entrante."""
+def has_existing_connection(material, texture_infos):
+    """Vérifie si les textures sélectionnées remplaceraient des connexions existantes."""
 
-    connections = cmds.listConnections(
-        f"{material}.{attribute}",
-        source=True,
-        destination=False
-    )
+    # Récupèration du type du mat
+    node_type = cmds.nodeType(material)
 
-    # Retourne un bool selon la valeur de connections
-    return bool(connections)
+    # Récupère les attributs compatible avec le mat
+    attributes = material_attributes.get(node_type, {})
+
+    # Parcourt les textures sélectionnées
+    for texture in texture_infos:
+        texture_type = texture[1]
+
+        # Récupère l'attribut correspondant
+        attribute = attributes.get(texture_type)
+
+        # Vérifie si l'attribut est déjà connecté
+        if attribute:
+
+            connections = cmds.listConnections(
+                f"{material}.{attribute}",
+                source=True,
+                destination=False
+            )
+
+            if connections:
+                return True
+
+    return False
+
 
 def create_material(material_name, material_type, create_new_material):
     """Crée un nouveau matériau ou utilise un material déjà existant dans Maya."""

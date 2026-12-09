@@ -241,6 +241,9 @@ class TextureImporterMaterialCreator(QWidget):
     def display_texture_types(self):
         """Détecte et affiche les types de textures sélectionnées."""
 
+        # Listes des textures déjà détectées
+        detected_texture_types = []
+
         # Pour chaque texture sélectionnée
         for row, file_name in enumerate(self.texture_file_names):
             # Récupère le type de texture détecté
@@ -262,6 +265,12 @@ class TextureImporterMaterialCreator(QWidget):
             # On appelle create_message avec le type de message unknown texture
             if texture_type == "Unknown":
                 self.create_message("unknown_texture", file_name)
+
+            elif texture_type in detected_texture_types:
+                self.create_message("duplicate_texture_type")
+
+            else:
+                detected_texture_types.append(texture_type)
 
     def transmit_texture_infos(self):
         """Récupère et transmet les infos des textures."""
@@ -508,7 +517,7 @@ class TextureImporterMaterialCreator(QWidget):
         # texture[1] = type de texture et texture = file_path
         texture_types = [texture[1] for texture in texture_infos]
 
-        # Vérifie si un même type de texture est sélectionné plus d'une fois
+        # Vérifie si un même type de texture est présent plus d'une fois avant de créer le mat
         for texture_type in texture_types:
             if texture_types.count(texture_type) > 1:
                 self.create_message("duplicate_texture_type")
@@ -544,19 +553,19 @@ class TextureImporterMaterialCreator(QWidget):
             self.create_message("packed_map_conflict")
             return
 
+        if not create_new_material:
+            if material_creator.has_existing_connection(material_name, texture_infos):
+                if not self.create_message("replace_texture_confirmation"):
+                    return
         
         # Transmet les infos à texture_importer
         file_nodes = texture_importer.create_file_nodes(texture_infos)
-        print(file_nodes)
 
         # Transmet les infos du ui à material_creator
         material = material_creator.create_material(material_name, material_type, create_new_material)
+
         # Transmet les infos de textures_importer à material_creator
         material_creator.connect_textures(material, file_nodes)
-
-
-
-        # Debug 
         self.create_message("done")
 
 
