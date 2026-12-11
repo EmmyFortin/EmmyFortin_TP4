@@ -10,6 +10,12 @@ QPushButton {
     padding: 12px;
 }
 
+QPushButton#removeTextureButton{
+    border-radius: 4px;
+    padding: 0px;
+    font-size:14px
+}
+
 QLineEdit:disabled {
     /*background-color: #4B4B4B;
     color: #999999;*/

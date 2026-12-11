@@ -1,11 +1,10 @@
 s'assurer que les normal map sont dans le bon type gl ou dx sinon faire flip green
 doit rajouter les préfixes pour convention UE pour dict texture_types
 
+wtf parfois on voit bien tout le nom des textures sélectionnées et parfois non. quand on en delete une qu'on voit son nom un autre qu'on voit pas son nom affiche soudainnement son nom
 
 gestion du canal de sortie pour orm arm ord
 
-pas perdre tout les textures quand on reselectionne (peut être ajouter un bouton add ou sinon on keep in memory ce qui est déjà sélectionée genre on efface pas la sélection)
-faire en sorte que le scroll dans la liste de texture selectionnées chnage pas le type de map
 live update ? 
 ctrl z
 checker le devis

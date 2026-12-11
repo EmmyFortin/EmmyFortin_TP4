@@ -28,6 +28,15 @@ def maya_main_window():
     return wrapInstance(int(pointer),QWidget)
 
 
+# Petite classe pour ne pas scroll accidentellement dans les QComboBox
+# Au lieu de mettre un QComboBox je vais dircement mettre NoScrollQComboBox 
+# car c'est une modif de la classe QComboBox de PySide6
+class NoScrollComboBox(QComboBox):
+    """Empêche le scroll dans les QComboBox."""
+
+    def wheelEvent(self, event):
+        event.ignore()
+
 class TextureImporterMaterialCreator(QWidget):
 
     def __init__(self):
@@ -83,23 +92,27 @@ class TextureImporterMaterialCreator(QWidget):
         )
 
         # Création du QTableWidget pour afficher les texture sélectionné
-        self.texture_table_box = QTableWidget(columnCount=2)
+        self.texture_table_box = QTableWidget(columnCount=3)
         self.texture_table_box.setMinimumHeight(150)
         self.texture_table_box.setMaximumHeight(250)
 
         # Définit les noms des colonnes
         self.texture_table_box.setHorizontalHeaderLabels([
             "Texture Name",
-            "Texture Map Type"
+            "Texture Map Type",
+            ""
         ])
 
-        # Permet d'avoir deux colonnes qui prennent 50% de largeur chaque
+        # Permet d'avoir deux colonnes qui prennent 50% de largeur chaque - la largeur du bouton add
         self.texture_table_box.horizontalHeader().setSectionResizeMode(
             QHeaderView.Stretch
         )
 
-        # Combo box qui affichera le type de texture map dans le QTableWidget
-        self.texture_type_box = QComboBox()
+        # Pour le bouton remove
+        self.texture_table_box.horizontalHeader().setSectionResizeMode(
+            2, QHeaderView.ResizeMode.ResizeToContents
+        )
+
         self.texture_table_box.setVisible(False)
 
         # Appelle la fonction browse_textures
@@ -205,7 +218,7 @@ class TextureImporterMaterialCreator(QWidget):
     def browse_textures(self):
         """Ouvre l'explorateur pour sélectionner des textures."""
 
-        self.texture_table_box.setVisible(True)
+        #self.texture_table_box.setVisible(True)
 
         files_to_browse, _ = QFileDialog.getOpenFileNames(
             self,
@@ -216,26 +229,70 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Si des fichiers sont browser
         if files_to_browse:
-            # Garde les chemins complets
-            self.texture_paths = files_to_browse
 
-            # Récupere juste le nom des fichiers (pour afficher dans la box)
-            self.texture_file_names = [os.path.basename(file) for file in files_to_browse]
+            self.texture_table_box.setVisible(True)
+            self.browse_texture_button.setText("Add Textures")
 
-            # Efface les anciennes textures sans supprimer les labels des colonnes
-            self.texture_table_box.clearContents()
+            # Empêche l'ajout d'une texture déjà sélectionné
+            for file_path in files_to_browse:
+                if file_path in self.texture_paths:
+                    continue
 
-            # Définit le nombre de lignes selon le nombre de textures sélectionnés
-            self.texture_table_box.setRowCount(len(self.texture_file_names))
-
-            # Ajoute chaque texture sélectionnée dans la premiere colonne de la table box
-            for row, file_name in enumerate(self.texture_file_names):
+                # Ajoute les chemins et les noms des nouvelles textures
+                self.texture_paths.append(file_path)
+                self.texture_file_names.append(os.path.basename(file_path))
+    
+                # Ajoute une nouvelle rangée
+                row = self.texture_table_box.rowCount()
+                self.texture_table_box.insertRow(row)
+    
+                # Affiche le nom de la texture
                 self.texture_table_box.setItem(
-                    row, 0, QTableWidgetItem(file_name)
+                    row, 0, QTableWidgetItem(os.path.basename(file_path))
+                )
+    
+                # Création du bouton x pour retirer des textres
+                remove_texture_button = QPushButton("x")
+                remove_texture_button.setObjectName("removeTextureButton")
+                remove_texture_button.setMinimumWidth(26)
+
+                # Call la fonction pour remove
+                remove_texture_button.clicked.connect(
+                    lambda checked=False, path=file_path: self.remove_texture(path)
+                )
+    
+                # Ajoute le bouton 
+                self.texture_table_box.setCellWidget(
+                    row, 2, remove_texture_button
                 )
 
             # Appelle la fonction transmit_texture_info
             self.display_texture_types()
+
+
+    def remove_texture(self, file_path):
+        """Supprime une texture ajoutée au tableau."""
+
+        # Récupère l'index de ma texture / row de celle-ci
+        row = self.texture_paths.index(file_path)
+
+        # Supprime le chemin et le nom des listes
+        self.texture_paths.pop(row)
+        self.texture_file_names.pop(row)
+
+        # Supprime la rangée du tableau
+        self.texture_table_box.removeRow(row)
+
+        # Remettre le texte de base du button pour browse
+        if not self.texture_paths:
+            self.texture_table_box.setVisible(False)
+            self.browse_texture_button.setText("Browse Textures")
+
+            # Permet le layout responsive
+            self.texture_group_box.updateGeometry()
+            self.main_layout.activate()
+            self.resize(self.width(), self.main_layout.minimumSize().height())
+
 
 
     def display_texture_types(self):
@@ -246,20 +303,28 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Pour chaque texture sélectionnée
         for row, file_name in enumerate(self.texture_file_names):
+
+            # Pour ne pas écraser ce qui existe déjà
+            existing_combo_box = self.texture_table_box.cellWidget(row, 1)
+
+            if existing_combo_box:
+                detected_texture_types.append(existing_combo_box.currentText())
+                continue
+
             # Récupère le type de texture détecté
             texture_type = texture_importer.detect_texture_type(file_name)
-            self.texture_type_box = QComboBox()
+            texture_type_box = NoScrollComboBox()
 
             # On ajoute les types de texture map disponible dans le texture_type_box 
-            self.texture_type_box.addItems(
+            texture_type_box.addItems(
                 ["Unknown"] + list(texture_importer.texture_types.keys())
             )
 
             # Détecte le texture type de la texture sélectionné
-            self.texture_type_box.setCurrentText(texture_type)
+            texture_type_box.setCurrentText(texture_type)
 
             # Ajoute le QComboBox dans la deuxième colonne de la table
-            self.texture_table_box.setCellWidget(row, 1, self.texture_type_box)
+            self.texture_table_box.setCellWidget(row, 1, texture_type_box)
 
             # Si le type de texture détecté n'est pas connu (pas dans dict)
             # On appelle create_message avec le type de message unknown texture
@@ -298,8 +363,6 @@ class TextureImporterMaterialCreator(QWidget):
         # Affiche ou cache le existing_material_box 
         self.existing_material_box.setVisible(checked)
         self.existing_material_box_label.setVisible(checked)
-
-        # J'hésite à juste les hide totalement, si je les hide pas faudrait update pareil les valeurs des champs sans permettre leur modifications.
 
         # Active ou désactive le champ de nom (car si mat existe déjà, y déja un nom) et le material_type_box (car le type de mat est déjà définit)
         self.material_name_field.setEnabled(not checked)
