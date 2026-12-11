@@ -35,3 +35,5 @@ def main():
     material_tool_window.show()
 
 main()
+
+
