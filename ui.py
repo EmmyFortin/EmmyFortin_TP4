@@ -102,6 +102,10 @@ class TextureImporterMaterialCreator(QWidget):
         self.texture_table_box.setMinimumHeight(150)
         self.texture_table_box.setMaximumHeight(250)
 
+        # Empêche la modification des cellules du tableau (nom de texture files)
+        # pour ne pas briser les paths
+        self.texture_table_box.setEditTriggers(QTableWidget.NoEditTriggers)
+
         # Définit les noms des colonnes
         self.texture_table_box.setHorizontalHeaderLabels([
             "Texture Name",
@@ -150,7 +154,7 @@ class TextureImporterMaterialCreator(QWidget):
 
         # QComboxBox et QLabel qui affiche les mat existants
         self.existing_material_box_label = QLabel("Select Existing Material")
-        self.existing_material_box = QComboBox()
+        self.existing_material_box = NoScrollComboBox()
         self.existing_material_box.setFixedHeight(self.height_value)
 
         # Hidden au départ
@@ -172,7 +176,7 @@ class TextureImporterMaterialCreator(QWidget):
         self.material_name_label = QLabel("Material Name")
 
         # QComboBox qui affiche les material Type
-        self.material_type_box = QComboBox()
+        self.material_type_box = NoScrollComboBox()
         self.material_type_box.setFixedHeight(self.height_value)
 
         # Ajoute la liste des materials qu'on peut créer (dict material_types)
@@ -327,12 +331,10 @@ class TextureImporterMaterialCreator(QWidget):
                 self.create_message("unknown_texture", file_name)
 
         # Récupère les types de textures sélectionnées
-        # texture[1] = type de texture et texture = file_path
         texture_infos = self.transmit_texture_infos()
-        texture_types = [texture[1] for texture in texture_infos]
 
         # Utilise la fonction pour vérifier les possibles conflits
-        self.validate_texture_types(texture_types)
+        self.validate_texture_types(texture_infos)
    
 
     def transmit_texture_infos(self):
@@ -415,11 +417,16 @@ class TextureImporterMaterialCreator(QWidget):
     def transmit_material_infos(self):
         """Récupère et transmet les infos des matériaux."""
 
-        # CREATE NEW MATERIAL
-        if self.radio_button_create_new_material.isChecked():
+        # Récupère le mode de création du mat
+        create_new_material_mode = self.radio_button_create_new_material.isChecked()
 
-            # Récupère le type choisi dans material_type_box et son nom enter dans material name
-            material_type = self.material_type_box.currentText()
+        # Récupère le type du mat
+        material_type = self.material_type_box.currentText()
+
+        # CREATE NEW MATERIAL
+        if create_new_material_mode:
+
+            # Récupère le nom enter dans material name
             material_name = self.material_name_field.text().strip()
 
             # Message si nom est vide
@@ -433,19 +440,17 @@ class TextureImporterMaterialCreator(QWidget):
                 return None
 
         # USE EXISTING MATERIAL
-        elif self.radio_button_use_existing_material.isChecked():
+        else: 
 
-            # Récupère le nom du material existant sélectionné dans le existing material box et son type
+            # Récupère le nom du material existant sélectionné dans le existing material box 
             material_name = self.existing_material_box.currentText()
 
             # Vérifie si le material existe encore dans Maya
             if not material_name or not material_creator.existing_material_name(material_name):
                 self.create_message("invalid_material")
                 return None
-            
-            material_type = self.material_type_box.currentText()
 
-        return material_name, material_type, self.radio_button_create_new_material.isChecked()
+        return material_name, material_type, create_new_material_mode
 
     def create_message(self, message_type, unknown_texture_message = ""):
 
@@ -479,6 +484,12 @@ class TextureImporterMaterialCreator(QWidget):
             "roughness_glossiness_conflict":(
                 "Texture Conflict",
                 "Roughness and Glossiness maps can't be used together.\n"
+                "Please, select only one of these textures."
+            ),
+
+            "opacity_transparency_conflict":(
+                "Texture Conflict",
+                "Opacity and Transparency maps can't be used together.\n"
                 "Please, select only one of these textures."
             ),
 
@@ -527,8 +538,12 @@ class TextureImporterMaterialCreator(QWidget):
 
             return answer == QMessageBox.StandardButton.Yes
 
-    def validate_texture_types(self, texture_types):
+    def validate_texture_types(self, texture_infos):
         """Vérifie les conflits entre les types de textures sélectionnées."""
+
+        # Récupère les types de textures sélectionnées
+        # texture[1] = type de texture et texture = file_path
+        texture_types = [texture[1] for texture in texture_infos]
 
         # Vérifie si un même type de texture est présent plus d'une fois avant de créer le mat
         for texture_type in texture_types:
@@ -536,6 +551,11 @@ class TextureImporterMaterialCreator(QWidget):
                 self.create_message("duplicate_texture_type")
                 return False
 
+        # Vérifie si on a une roughness et une glossiness
+        if "Opacity" in texture_types and "Transparency" in texture_types:
+            self.create_message("opacity_transparency_conflict")
+            return False
+        
         # Vérifie si on a une roughness et une glossiness
         if "Roughness" in texture_types and "Glossiness" in texture_types:
             self.create_message("roughness_glossiness_conflict")
@@ -586,14 +606,9 @@ class TextureImporterMaterialCreator(QWidget):
             self.create_message("no_changes")
             return
 
-        # Récupère les types de textures sélectionnées
-        # texture[1] = type de texture et texture = file_path
-        texture_types = [texture[1] for texture in texture_infos]
-
         # Utilise la fonction pour vérifier les possibles conflits
-        if not self.validate_texture_types(texture_types):
+        if not self.validate_texture_types(texture_infos):
             return
-
 
         if not create_new_material:
             if material_creator.has_existing_connection(material_name, texture_infos):
