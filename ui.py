@@ -61,6 +61,12 @@ class TextureImporterMaterialCreator(QWidget):
         for widget in widgets:
             layout.addWidget(widget)
 
+    def resize_window(self, group_box):
+        """Adapte la taille de la fenêtre selon le contenu."""
+        group_box.updateGeometry()
+        self.main_layout.activate()
+        self.resize(self.width(), self.main_layout.minimumSize().height())
+
     def create_ui(self):
 
         # Création du layout principal
@@ -287,11 +293,7 @@ class TextureImporterMaterialCreator(QWidget):
             self.browse_texture_button.setText("Browse Textures")
 
             # Permet le layout responsive
-            self.texture_group_box.updateGeometry()
-            self.main_layout.activate()
-            self.resize(self.width(), self.main_layout.minimumSize().height())
-
-
+            self.resize_window(self.texture_group_box)
 
     def display_texture_types(self):
         """Détecte et affiche les types de textures sélectionnées."""
@@ -368,9 +370,9 @@ class TextureImporterMaterialCreator(QWidget):
 
         # on doit update la liste des materials existants
         # Vérifie si on utilise un matérial qui existe
-        if self.radio_button_use_existing_material.isChecked():
+        if checked:
             # Update la liste lorsqu'on change de mode (existing mat or new mat)
-            if isinstance(value, bool) and checked:
+            if isinstance(value, bool):
                 self.update_existing_materials()
 
             # Récupère le matérial sélectionné dans exising mat
@@ -397,9 +399,7 @@ class TextureImporterMaterialCreator(QWidget):
             self.material_type_box.setCurrentIndex(0)
 
         # Permet le layout responsive
-        self.material_group_box.updateGeometry()
-        self.main_layout.activate()
-        self.resize(self.width(), self.main_layout.minimumSize().height())
+        self.resize_window(self.material_group_box)
 
 
     def update_existing_materials(self):
@@ -413,23 +413,6 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Ajout les materiaux dans exisiting material box
         self.existing_material_box.addItems(materials)
-
-        # Pour le material sélectionner dans le existing_material_box
-        material_name = self.existing_material_box.currentText()
-
-        if material_name:
-            # Récupère le type du mat
-            material_type = material_creator.get_material_type(material_name)
-
-            # Affiche son nom
-            self.material_name_field.setText(material_name)
-
-            # Affiche son type (check le dict material_types dans importer creator)
-            for current_material_name, maya_material_type in material_creator.material_types.items():
-                if maya_material_type == material_type:
-                    self.material_type_box.setCurrentText(current_material_name)
-                    # on arrete quand on trouve
-                    break
 
     def transmit_material_infos(self):
         """Récupère et transmet les infos des matériaux."""
