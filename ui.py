@@ -166,18 +166,6 @@ class TextureImporterMaterialCreator(QWidget):
         self.existing_material_box.currentTextChanged.connect(
             self.update_materials_fields
         )
-
-        # Ajoute les widgets dans le layout du material mode
-        self.add_widgets_to_layout(
-            self.material_group_layout,
-
-            # Widgets
-            self.material_mode_label,
-            self.radio_button_create_new_material,
-            self.radio_button_use_existing_material,
-            self.existing_material_box_label,
-            self.existing_material_box
-        )
         
         # Layout de material type 
         self.material_type_label = QLabel("Material Type")
@@ -194,11 +182,18 @@ class TextureImporterMaterialCreator(QWidget):
         self.material_name_field = QLineEdit()
         self.material_name_field.setFixedHeight(self.height_value)
 
-        # Ajoute les widgets dans le layout du material type
+        # Ajoute les widgets dans le layout du material mode
         self.add_widgets_to_layout(
             self.material_group_layout,
 
-            # Widgets
+            # Widgets Material Mode
+            self.material_mode_label,
+            self.radio_button_create_new_material,
+            self.radio_button_use_existing_material,
+            self.existing_material_box_label,
+            self.existing_material_box,
+
+            # Material Type et Name
             self.material_type_label,
             self.material_type_box,
             self.material_name_label,
@@ -331,11 +326,14 @@ class TextureImporterMaterialCreator(QWidget):
             if texture_type == "Unknown":
                 self.create_message("unknown_texture", file_name)
 
-            elif texture_type in detected_texture_types:
-                self.create_message("duplicate_texture_type")
+        # Récupère les types de textures sélectionnées
+        # texture[1] = type de texture et texture = file_path
+        texture_infos = self.transmit_texture_infos()
+        texture_types = [texture[1] for texture in texture_infos]
 
-            else:
-                detected_texture_types.append(texture_type)
+        # Utilise la fonction pour vérifier les possibles conflits
+        self.validate_texture_types(texture_types)
+   
 
     def transmit_texture_infos(self):
         """Récupère et transmet les infos des textures."""
@@ -451,34 +449,63 @@ class TextureImporterMaterialCreator(QWidget):
 
     def create_message(self, message_type, unknown_texture_message = ""):
 
-        if message_type == "name_warning":
-            QMessageBox.warning(
-                self,
+        # Dict des messages
+        warning_messages = {
+            "name_warning":(
                 "WARNING",
                 "Please add a name to your new material."
-            )
+            ),
 
-        elif message_type == "name_already_used":
-            QMessageBox.warning(
-                self,
+            "name_already_used":(
                 "WARNING",
                 "This material name is already used. Please chose another name."
-            )
+            ),
 
-        elif message_type == "unknown_texture":
-            QMessageBox.warning(
-                self,
-                "Unknown Texture",
+            "unknown_texture":(
+                "WARNING Unknown Texture",
                 f"Could not detect the texture type for : {unknown_texture_message}"
-            )
-
-        elif message_type == "invalid_material":
-            QMessageBox.warning(
-                self,
-                "Invalid Material",
+            ),
+            
+            "invalid_material":(
+                "WARNING Invalid Material",
                 "Please select a valid existing material."
-            )
+            ),
 
+            "no_changes":(
+                "No Changes Detected",
+                "Please, in order to modified an already exisiting material, select textures."
+            ),
+
+            "roughness_glossiness_conflict":(
+                "Texture Conflict",
+                "Roughness and Glossiness maps can't be used together.\n"
+                "Please, select only one of these textures."
+            ),
+
+            "multiple_packed_maps":(
+                "Multiple Packed Maps Selected",
+                "Only one Packed Map can be use at a time."
+            ),
+
+            "packed_map_conflict":(
+                "Packed Maps Conflict",
+                "The selected Packed Map contains channels that conflict with other selected textures.\n"
+                "Please remove the conflicting textures before continuing."
+            ),
+
+            "duplicate_texture_type":(
+                "Duplicate Texture Type",
+                "More than one texture of the same type have been selected.\n"
+                "Please select only one texture per texture type."
+            )
+        }
+
+        # Messages warning
+        if message_type in warning_messages:
+            title, message = warning_messages[message_type]
+            QMessageBox.warning(self, title, message)
+
+        # Message d'information que l'opération est fini
         elif message_type == "done":
             QMessageBox.information(
                 self,
@@ -486,44 +513,8 @@ class TextureImporterMaterialCreator(QWidget):
                 "Material created succesfully."
             )
 
-        elif message_type == "no_changes":
-            QMessageBox.warning(
-                self,
-                "No Changes Detected",
-                "Please, in order to modified an already exisiting material, select textures."
-            )
-
-        elif message_type == "roughness_glossiness_conflict":
-            QMessageBox.warning(
-                self,
-                "Texture Conflict",
-                "Roughness and Glossiness maps can't be used together."
-                "Please, select only one of these textures."
-            )
-        
-        elif message_type == "multiple_packed_maps":
-            QMessageBox.warning(
-                self,
-                "Multiple Packed Maps Selected",
-                "Only one Packed Map can be use at a time."
-            )
-
-        elif message_type == "packed_map_conflict":
-            QMessageBox.warning(
-                self,
-                "Packed Maps Conflict",
-                "The selected Packed Map contains channels that conflict with other selected textures."
-                "Please remove the conflicting textures before continuing."
-            )
-
-        elif message_type == "duplicate_texture_type":
-            QMessageBox.warning(
-                self,
-                "Duplicate Texture Type",
-                "More than one texture of the same type have been selected."
-                "Please select only one texture per texture type."
-            )
-
+        # Message avec une question et des boutons 
+        # pour confirmer le remplacement de texture
         elif message_type == "replace_texture_confirmation":
             answer =  QMessageBox.question(
                 self,
@@ -536,7 +527,45 @@ class TextureImporterMaterialCreator(QWidget):
 
             return answer == QMessageBox.StandardButton.Yes
 
+    def validate_texture_types(self, texture_types):
+        """Vérifie les conflits entre les types de textures sélectionnées."""
 
+        # Vérifie si un même type de texture est présent plus d'une fois avant de créer le mat
+        for texture_type in texture_types:
+            if texture_types.count(texture_type) > 1:
+                self.create_message("duplicate_texture_type")
+                return False
+
+        # Vérifie si on a une roughness et une glossiness
+        if "Roughness" in texture_types and "Glossiness" in texture_types:
+            self.create_message("roughness_glossiness_conflict")
+            return False
+
+        # Pour éviter un conflit entre les packeds map et les autres textures
+        # On récupère les ou la packed maps sélectionnées
+        packed_maps = []
+        for texture_type in texture_types :
+            if texture_type in material_creator.packed_map_channels:
+                packed_maps.append(texture_type)
+
+        # Envoyer un message si plusieurs packed maps sont sélectionnées
+        if len(packed_maps) > 1:
+            self.create_message("multiple_packed_maps")
+            return False
+
+        # Vérifie si ya des conflits entre les packed maps et les textures individuelles
+        for packed_map in packed_maps:
+            for channel_texture_type in material_creator.packed_map_channels[packed_map]:
+                if channel_texture_type in texture_types:
+                    self.create_message("packed_map_conflict")
+                    return False
+
+        # Vérification supplémentaire pour la glossiness
+        if packed_maps and "Glossiness" in texture_types:
+            self.create_message("packed_map_conflict")
+            return False
+        
+        return True
 
     def material_creation_process(self):
         """Récupère les infos des textures et des matériaux et créer le material."""
@@ -557,45 +586,14 @@ class TextureImporterMaterialCreator(QWidget):
             self.create_message("no_changes")
             return
 
-        # Pour éviter un conflit entre la roughness et la glossiness car on peut pas avoir les deux. 
+        # Récupère les types de textures sélectionnées
         # texture[1] = type de texture et texture = file_path
         texture_types = [texture[1] for texture in texture_infos]
 
-        # Vérifie si un même type de texture est présent plus d'une fois avant de créer le mat
-        for texture_type in texture_types:
-            if texture_types.count(texture_type) > 1:
-                self.create_message("duplicate_texture_type")
-                return
-
-        # Vérifie si on a une roughness et une glossiness
-        if "Roughness" in texture_types and "Glossiness" in texture_types:
-            # On veut donner afficher un message
-            self.create_message("roughness_glossiness_conflict")
+        # Utilise la fonction pour vérifier les possibles conflits
+        if not self.validate_texture_types(texture_types):
             return
 
-        # Pour éviter un conflit entre les packeds map et les autres textures
-        # On récupère les ou la packed maps sélectionnées
-        packed_maps = []
-        for texture_type in texture_types :
-            if texture_type in material_creator.packed_map_channels:
-                packed_maps.append(texture_type)
-
-        # Envoyer un message si plusieurs packed maps sont sélectionnées
-        if len(packed_maps) > 1:
-            self.create_message("multiple_packed_maps")
-            return
-
-        # Vérifie si ya des conflits entre les packed maps et les textures individuelles
-        for packed_map in packed_maps:
-            for channel_texture_type in material_creator.packed_map_channels[packed_map]:
-                if channel_texture_type in texture_types:
-                    self.create_message("packed_map_conflict")
-                    return
-
-        # Vérification supplémentaire pour la glossiness
-        if packed_maps and "Glossiness" in texture_types:
-            self.create_message("packed_map_conflict")
-            return
 
         if not create_new_material:
             if material_creator.has_existing_connection(material_name, texture_infos):
