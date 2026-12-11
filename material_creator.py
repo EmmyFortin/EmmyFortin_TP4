@@ -364,69 +364,74 @@ def connect_ambient_occlusion_map(material, file_node, node_type, output="outCol
             ):
                 existing_multiply_node = connected_node
 
-# working here next
-    # Création du multiplyDivde node
-    multiply_node = cmds.shadingNode(
-        "multiplyDivide",
-        asUtility=True,
-        name=f"{file_node}_Multiply"
-    )
-
-    # Identifie le node comme un node Ambient Occlusion créé par l'outil pour pas mélangé avec les autres multiply dans maya
-    cmds.addAttr(
-        multiply_node,
-        longName="is_ao_node",
-        attributeType="bool",
-        defaultValue=True
-    )
-
-    # Configurer l'opération en multiply (pour être sur car peut être changer en power et divide)
-    cmds.setAttr(f"{multiply_node}.operation", 1)
-
-    # Vérifie si une texture est déjà connectée au base color
-    if base_color_connection:
-        # on doit déconnecter :(
-        cmds.disconnectAttr(
-            base_color_connection[0],
-            f"{material}.{attribute}"
-        )
-
-        # on la connecte au premier input du multiply node
-        cmds.connectAttr(
-            base_color_connection[0],
-            f"{multiply_node}.input1"
-        )
-
-    # Si ya pas rien de connecter dans le base color on récupère la couleur actuelle du mat
-    else:
-        color = cmds.getAttr(f"{material}.{attribute}")[0]
-
-        cmds.setAttr(
-            f"{multiply_node}.input1",
-            *color,
-            type="float3"
-        )
-
-    if output == "outColor":
-        # On connecte l'ambient occlusion au multiply node
-        cmds.connectAttr(
-            f"{file_node}.{output}",
-            f"{multiply_node}.input2"
-        )
+    # On utilise le multiply node existant
+    if existing_multiply_node:
+        multiply_node = existing_multiply_node
 
     else:
-        # Pour ARM/ORM et ORD
-        for axis in ["X", "Y", "Z"]:
+        # Création du multiplyDivde node
+        multiply_node = cmds.shadingNode(
+            "multiplyDivide",
+            asUtility=True,
+            name=f"{file_node}_Multiply"
+        )
+
+        # Identifie le node comme un node Ambient Occlusion créé par l'outil pour pas mélangé avec les autres multiply dans maya
+        cmds.addAttr(
+            multiply_node,
+            longName="is_ao_node",
+            attributeType="bool",
+            defaultValue=True
+        )
+
+        # Configurer l'opération en multiply (pour être sur car peut être changer en power et divide)
+        cmds.setAttr(f"{multiply_node}.operation", 1)
+    
+        # Vérifie si une texture est déjà connectée au base color
+        if base_color_connection:
+            # on doit déconnecter :(
+            cmds.disconnectAttr(
+                base_color_connection[0],
+                f"{material}.{attribute}"
+            )
+    
+            # on la connecte au premier input du multiply node
+            cmds.connectAttr(
+                base_color_connection[0],
+                f"{multiply_node}.input1"
+            )
+
+        # Si ya pas rien de connecter dans le base color on récupère la couleur actuelle du mat
+        else:
+            color = cmds.getAttr(f"{material}.{attribute}")[0]
+
+            cmds.setAttr(
+                f"{multiply_node}.input1",
+                *color,
+                type="float3"
+            )
+
+        if output == "outColor":
+            # On connecte l'ambient occlusion au multiply node
             cmds.connectAttr(
                 f"{file_node}.{output}",
-                f"{multiply_node}.input2{axis}"
-        )
+                f"{multiply_node}.input2"
+            )
 
-    # Enfin on connecte l'ambient occlusion au mat
-    cmds.connectAttr(
-        f"{multiply_node}.output",
-        f"{material}.{attribute}"
-    )
+        else:
+            # Pour ARM/ORM et ORD
+            for axis in ["X", "Y", "Z"]:
+                cmds.connectAttr(
+                    f"{file_node}.{output}",
+                    f"{multiply_node}.input2{axis}"
+            )
+
+        # Enfin on connecte l'ambient occlusion au mat
+        if not existing_multiply_node:
+            cmds.connectAttr(
+                f"{multiply_node}.output",
+                f"{material}.{attribute}"
+            )
 
 
 def connect_textures(material, file_nodes):
