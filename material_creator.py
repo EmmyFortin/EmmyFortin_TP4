@@ -19,7 +19,6 @@ def get_material_type(material_name):
     """Récupère le type d'un material existant dans Maya."""
     return cmds.nodeType(material_name)
 
-
 def existing_material_name(material_name):
     """Vérifie si le nom du material existe déjà."""
     return cmds.objExists(material_name)
@@ -49,6 +48,32 @@ def has_existing_connection(material, texture_infos):
 
     # Parcourt les types de texture à vérifier
     for texture_type in texture_types:
+        # Vérification du AO
+        if texture_type == "Ambient Occlusion":
+
+            attribute = attributes.get("Base Color")
+
+            # Récupère le node connecté a base color
+            connections = cmds.listConnections(
+                f"{material}.{attribute}",
+                source=True,
+                destination=False
+            )
+
+            if connections:
+                connected_node = connections[0]
+
+                # Vérifie si c'est un multiply divide créer par l'outil
+                if cmds.nodeType(connected_node) == "multiplyDivide":
+
+                    if cmds.attributeQuery(
+                        "is_ao_node",
+                        node=connected_node,
+                        exists=True
+                    ):
+                        return True
+            continue
+
         # Vérification pour le height
         if texture_type == "Height":
             shading_groups = cmds.listConnections(
@@ -67,7 +92,6 @@ def has_existing_connection(material, texture_infos):
                     return True
             continue
             
-
         # Récupère l'attribut correspondant
         attribute = attributes.get(texture_type)
 
@@ -368,6 +392,24 @@ def connect_ambient_occlusion_map(material, file_node, node_type, output="outCol
     if existing_multiply_node:
         multiply_node = existing_multiply_node
 
+        # Puisque l'AO utilise un attribut composé de input2 et les packed maps utilisent 3 sous attr
+        # on doit déconnecter les anciennes connexion et reconnecter
+        for input_attribute in ["input2","input2X","input2Y","input2Z"]:
+            destination = f"{multiply_node}.{input_attribute}"
+
+            # Récupère la connexion existante
+            source = cmds.connectionInfo(
+                destination,
+                sourceFromDestination=True
+            )
+
+            # Déconnecter les connexions directes
+            if source and cmds.connectionInfo(
+                destination,
+                isExactDestination=True
+            ):
+                cmds.disconnectAttr(source, destination)
+
     else:
         # Création du multiplyDivde node
         multiply_node = cmds.shadingNode(
@@ -411,27 +453,26 @@ def connect_ambient_occlusion_map(material, file_node, node_type, output="outCol
                 type="float3"
             )
 
-        if output == "outColor":
-            # On connecte l'ambient occlusion au multiply node
+    if output == "outColor":
+        # On connecte l'ambient occlusion au multiply node
+        cmds.connectAttr(
+            f"{file_node}.{output}",
+            f"{multiply_node}.input2"
+        )
+
+    else:
+        # Pour ARM/ORM et ORD
+        for axis in ["X", "Y", "Z"]:
             cmds.connectAttr(
                 f"{file_node}.{output}",
-                f"{multiply_node}.input2"
-            )
-
-        else:
-            # Pour ARM/ORM et ORD
-            for axis in ["X", "Y", "Z"]:
-                cmds.connectAttr(
-                    f"{file_node}.{output}",
-                    f"{multiply_node}.input2{axis}"
-            )
-
-        # Enfin on connecte l'ambient occlusion au mat
-        if not existing_multiply_node:
-            cmds.connectAttr(
-                f"{multiply_node}.output",
-                f"{material}.{attribute}"
-            )
+                f"{multiply_node}.input2{axis}"
+        )
+    # Enfin on connecte l'ambient occlusion au mat
+    if not existing_multiply_node:
+        cmds.connectAttr(
+            f"{multiply_node}.output",
+            f"{material}.{attribute}"
+        )
 
 
 def connect_textures(material, file_nodes):
@@ -507,11 +548,41 @@ def connect_textures(material, file_nodes):
         # Récupère l'attribut qui correspond au type de textures (basecolor, metallic, roughness etc)
         attribute = attributes.get(texture_type)
 
+        # Gestion de la base color si ya déjà une AO
+        if texture_type == "Base Color":
+
+            attribute = attributes.get("Base Color")
+
+            # Récupère le node connecté a base color
+            connections = cmds.listConnections(
+                f"{material}.{attribute}",
+                source=True,
+                destination=False
+            )
+
+            if connections:
+                connected_node = connections[0]
+
+                # Vérifie si c'est un multiply divide créer par l'outil
+                if cmds.nodeType(connected_node) == "multiplyDivide":
+
+                    if cmds.attributeQuery(
+                        "is_ao_node",
+                        node=connected_node,
+                        exists=True
+                    ):
+                        # Remplace juste la base color
+                        cmds.connectAttr(
+                            f"{file_node}.outColor",
+                            f"{connected_node}.input1",
+                            force=True
+                        )
+                        continue
+
         # Connecte la texture au material si un attribut est compatible
         if attribute:
 
             # Détermine le canal de sortie de la texture OutColor ou OutAlpha
-            # (ORM ARM ORD à faire éventuellement)
             # AO peut aussi parfois être en outColor donc sRGB on doit gérer sa éventuellement
             if texture_type in ["Base Color", "Emissive", "Specular", "Opacity", "Transparency"]:
                 output = "outColor"
