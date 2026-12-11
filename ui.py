@@ -42,7 +42,7 @@ class TextureImporterMaterialCreator(QWidget):
     def __init__(self):
         super().__init__(maya_main_window())
         self.setWindowFlags(Qt.Window)
-        self.source = None
+        # self.source = None
 
         # Stock les chemins complets des textures
         self.texture_paths = []
@@ -217,8 +217,6 @@ class TextureImporterMaterialCreator(QWidget):
 
     def browse_textures(self):
         """Ouvre l'explorateur pour sélectionner des textures."""
-
-        #self.texture_table_box.setVisible(True)
 
         files_to_browse, _ = QFileDialog.getOpenFileNames(
             self,
