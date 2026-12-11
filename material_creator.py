@@ -219,18 +219,32 @@ def connect_opacity_map(material, file_node, attribute):
         name=f"{file_node}_Reverse"
     )
 
-    # Connecter la texture au reverse node
-    cmds.connectAttr(
-        f"{file_node}.outColor",
-        f"{reverse_node}.input"
-    )
+    # Pour OpenPBR
+    if attribute == "geometryOpacity":
+        cmds.connectAttr(
+            f"{file_node}.outAlpha",
+            f"{reverse_node}.inputX"
+        )
 
-    # Connecter le reverse node au mat
-    cmds.connectAttr(
-        f"{reverse_node}.output",
-        f"{material}.{attribute}",
-        force=True
-    )
+        cmds.connectAttr(
+            f"{reverse_node}.outputX",
+            f"{material}.{attribute}",
+            force=True
+        )
+
+    else:
+        # Connecter la texture au reverse node
+        cmds.connectAttr(
+            f"{file_node}.outColor",
+            f"{reverse_node}.input"
+        )
+
+        # Connecter le reverse node au mat
+        cmds.connectAttr(
+            f"{reverse_node}.output",
+            f"{material}.{attribute}",
+            force=True
+        )
 
 def connect_displacement_map(material, file_node, output="outAlpha"):
     """Connecte la Height Map au Shading Group."""
@@ -281,38 +295,6 @@ def connect_glossiness_map(material, file_node, attribute):
         force=True
     )
 
-def connect_phong_roughness_glossiness_map(material, file_node, texture_type, output="outAlpha"):
-    """Convertit la Glossiness Map pour un Phong."""
-
-    # Création du node remap value pour convertir
-    remap_node = cmds.shadingNode(
-        "remapValue",
-        asUtility=True,
-        name=f"{file_node}_Remap"
-    )
-
-    # On doit configurer les valeurs des outputs selon le texture type (glossiness ou roughness)
-    # Valeur à tester
-    if texture_type == "Glossiness":
-        cmds.setAttr(f"{remap_node}.outputMin", 2)
-        cmds.setAttr(f"{remap_node}.outputMax", 100)
-
-    else:
-        cmds.setAttr(f"{remap_node}.outputMin", 100)
-        cmds.setAttr(f"{remap_node}.outputMax", 2)
-
-    # Connecter la texture au remap value node
-    cmds.connectAttr(
-        f"{file_node}.{output}",
-        f"{remap_node}.inputValue"
-    )
-
-    # Connecter la texture au remap value node
-    cmds.connectAttr(
-        f"{remap_node}.outValue",
-        f"{material}.cosinePower",
-        force=True
-    )
 
 def connect_packed_map(material, file_node, texture_type, node_type):
     """Connection des maps packées selon leur différents channel."""
@@ -336,13 +318,6 @@ def connect_packed_map(material, file_node, texture_type, node_type):
         # Height / Displacement 
         if channel_texture_type == "Height":
             connect_displacement_map(material, file_node, output)
-            continue
-
-        # Roughness pour Phong
-        if channel_texture_type == "Roughness" and node_type == "phong":
-            connect_phong_roughness_glossiness_map(
-                material, file_node, channel_texture_type, output
-            )
             continue
 
         # Connexions directes
@@ -500,14 +475,18 @@ def connect_textures(material, file_nodes):
             continue
 
         # Gestion des opacity maps
-        # Opacity vers Transparency (Lambert, Blinn et Phong)
-        if texture_type == "Opacity" and node_type in ["lambert", "blinn", "phong"]:
+        # Opacity vers Transparency (Lambert)
+        if texture_type == "Opacity" and node_type == "lambert":
             connect_opacity_map(material, file_node, "transparency")
             continue
         
-        # Transparency vers Opacity (Arnold Standard Surface et Standard Surface)
-        if texture_type == "Transparency" and node_type in ["aiStandardSurface", "standardSurface"]:
-            connect_opacity_map(material, file_node, "opacity")
+        # Transparency vers Opacity (Arnold Standard Surface, Standard Surface et OpenPBR Surface)
+        if texture_type == "Transparency" and node_type in [
+            "aiStandardSurface", "standardSurface", "openPBRSurface"
+        ]:
+            connect_opacity_map(
+                material, file_node, attributes["Transparency"]
+            )
             continue
 
         # Gestion des height maps
@@ -517,22 +496,9 @@ def connect_textures(material, file_nodes):
 
         # Gestion de la glossiness
         if texture_type == "Glossiness":
-            if node_type in ["aiStandardSurface", "standardSurface"]:
+            if node_type in ["aiStandardSurface", "standardSurface", "openPBRSurface"]:
                 connect_glossiness_map(material, file_node, "specularRoughness")
-
-            elif node_type == "blinn":
-                connect_glossiness_map(material, file_node, "eccentricity")
-
-            elif node_type == "phong":
-                connect_phong_roughness_glossiness_map(material, file_node, texture_type)
-
             continue
-
-        # Gestion de la roughness pour Phong
-        if texture_type == "Roughness" and node_type == "phong":
-            connect_phong_roughness_glossiness_map(material, file_node, texture_type)
-            continue
-
 
         # Gestion des Ambient Occlusion Maps
         if texture_type == "Ambient Occlusion":
@@ -583,8 +549,10 @@ def connect_textures(material, file_nodes):
         if attribute:
 
             # Détermine le canal de sortie de la texture OutColor ou OutAlpha
-            # AO peut aussi parfois être en outColor donc sRGB on doit gérer sa éventuellement
-            if texture_type in ["Base Color", "Emissive", "Specular", "Opacity", "Transparency"]:
+            if texture_type == "Opacity" and node_type == "openPBRSurface":
+                output= "outAlpha"
+
+            elif texture_type in ["Base Color", "Emissive", "Specular", "Opacity", "Transparency"]:
                 output = "outColor"
 
             else:
@@ -601,6 +569,10 @@ def connect_textures(material, file_nodes):
             if texture_type == "Emissive":
                 if node_type in ["aiStandardSurface", "standardSurface"]:
                     cmds.setAttr(f"{material}.emission", 1)
+
+                elif node_type == "openPBRSurface":
+                    # 1000 va probablement changer car valeur random 
+                    cmds.setAttr(f"{material}.emissionLuminance", 1000)
 
 
 # Dict pour les maps packed
@@ -628,18 +600,16 @@ packed_map_channels = {
 normal_map_nodes = {
     "aiStandardSurface": "aiNormalMap",
     "standardSurface": "bump2d",
+    "openPBRSurface" :"bump2d",
     "lambert": "bump2d",
-    "blinn": "bump2d",
-    "phong": "bump2d"
 }
 
 # Dict des types de matériaux qu'on peut créer
 material_types = {
     "Arnold Standard Surface" : "aiStandardSurface",
     "Standard Surface" : "standardSurface",
+    "OpenPBR Surface" : "openPBRSurface",
     "Lambert" : "lambert",
-    "Blinn" : "blinn",
-    "Phong" : "phong"
 }
 
 # Dict des attributs (de destinations) des différents types de materials.
@@ -677,6 +647,20 @@ material_attributes = {
         "Glossiness" : "specularRoughness"
     },
 
+    "openPBRSurface": {
+        "Base Color" : "baseColor",
+        "Roughness": "specularRoughness",
+        "Metallic" : "baseMetalness",
+        "Emissive": "emissionColor",
+        "Opacity": "geometryOpacity",
+        "Specular": "specularColor",
+        "Specular Level" : "specularWeight",
+        # Pour vérifier si plusieurs même textures sélectionnées en meme temps
+        "Normal" : "normalCamera",
+        "Transparency": "geometryOpacity",
+        "Glossiness" : "specularRoughness"
+    },
+
     "lambert":{
         "Base Color" : "color",
         "Emissive": "incandescence",
@@ -685,29 +669,6 @@ material_attributes = {
         "Normal" : "normalCamera",
         "Opacity" : "transparency"
 
-    },
+    }
 
-    "blinn":{
-        "Base Color" : "color",
-        "Emissive": "incandescence",
-        "Specular": "specularColor",
-        "Transparency" : "transparency",
-        "Roughness" : "eccentricity",
-        # Pour vérifier si plusieurs même textures sélectionnées en meme temps
-        "Normal" : "normalCamera",
-        "Opacity" : "transparency",
-        "Glossiness" : "eccentricity"
-    },
-
-    "phong":{
-        "Base Color" : "color",
-        "Emissive": "incandescence",
-        "Specular": "specularColor",
-        "Transparency" : "transparency",
-        # Pour vérifier si plusieurs même textures sélectionnées en meme temps
-        "Normal" : "normalCamera",
-        "Opacity" : "transparency",
-        "Roughness" : "cosinePower",
-        "Glossiness" : "cosinePower"
-    },
 }
