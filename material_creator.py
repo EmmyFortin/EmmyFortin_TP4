@@ -14,7 +14,6 @@ def get_existing_materials():
     # Vérifie le type de matériaux et s'il est compatible
     return compatible_materials
 
-
 def get_material_type(material_name):
     """Récupère le type d'un material existant dans Maya."""
     return cmds.nodeType(material_name)
@@ -23,18 +22,164 @@ def existing_material_name(material_name):
     """Vérifie si le nom du material existe déjà."""
     return cmds.objExists(material_name)
 
+def is_ambient_occlusion_node(node):
+    """Vérifie si le node est un multiplyDivide pour l'ambient occlusion créé par l'outil."""
+    return(
+        cmds.nodeType(node) == "multiplyDivide"
+        and cmds.attributeQuery(
+            "is_ao_node",
+            node=node,
+            exists=True
+        )
+    )
+
+def add_texture_info(texture_infos, file_node, texture_type):
+    """Récupère le path de la texture et ajoute ses infos dans texture_infos."""
+
+    file_path = cmds.getAttr(f"{file_node}.fileTextureName")
+
+    if (file_node, file_path, texture_type) not in texture_infos:
+        texture_infos.append((file_node, file_path, texture_type))
+
 def get_material_textures(material):
-    """Récupère les file nodes (textures) connectés au material."""
+    """Récupère les file nodes (textures) connectés au material et leur types."""
 
     # Vérifie si le mat existe
     if not existing_material_name(material):
         return[]
 
-    # Récupère les nodes déjà la
-    material_history = cmds.listHistory(material) or []
+    # Récupère le type du mat et les attributs comptabiles
+    node_type = get_material_type(material)
+    attributes = material_attributes.get(node_type, {})
 
-    # Récupère le files nodes
-    return cmds.ls(material_history, type="file") or []
+    texture_infos = []
+
+    # Vérife les connexions de chaque attributs
+    for texture_type, attribute in attributes.items():
+
+        # Vérification supplémentaire pour la glossiness et transparency
+        if texture_type in ["Glossiness", "Transparency"]:
+            continue
+
+        connections = cmds.listConnections(
+            f"{material}.{attribute}",
+            source=True,
+            destination=False
+        ) or []
+
+        for connected_node in connections:
+
+            # Récupère le type réel de la texture
+            detected_type = texture_type
+
+            # Check si la roughness vient d'une glossiness map
+            if texture_type == "Roughness" and cmds.nodeType(connected_node) == "reverse":
+                detected_type = "Glossiness"
+
+            # Gestion de opacity et Transparency
+            if texture_type == "Opacity":
+                is_reverse = cmds.nodeType(connected_node) == "reverse"
+
+                if node_type == "lambert":
+                    if not is_reverse:
+                        detected_type = "Transparency"
+                elif is_reverse:
+                    detected_type = "Transparency"
+
+            # Gestion de l'AO
+            if texture_type == "Base Color" and is_ambient_occlusion_node(connected_node):
+
+                    # Attributs du multiplyDivide et type des textures
+                    ao_attributes = {
+                        "input1" : "Base Color",
+                        "input2" : "Ambient Occlusion",
+                        "input2X" : "Ambient Occlusion",
+                        "input2Y" : "Ambient Occlusion",
+                        "input2Z" : "Ambient Occlusion"
+                    }
+                    for input_attribute, map_type in ao_attributes.items():
+                        # Récupère les textures connectées au inputs
+                        file_nodes = cmds.listConnections(
+                            f"{connected_node}.{input_attribute}",
+                            source=True,
+                            destination=False,
+                            type="file"
+                        ) or []
+
+                        for file_node in set(file_nodes):
+                            add_texture_info(texture_infos, file_node, map_type)
+                    continue
+
+            # Récupère les nodes déjà la
+            material_history = cmds.listHistory(connected_node) or []
+
+            # Récupère le files nodes
+            file_nodes = cmds.ls(material_history, type="file") or []
+
+            # Récupère les chemins de chaque textures et leur type
+            for file_node in file_nodes:
+                add_texture_info(texture_infos, file_node, detected_type)
+
+
+    # Gestion du height map
+    shading_groups = cmds.listConnections(
+        material,
+        source=False,
+        destination=True,
+        type="shadingEngine"
+    ) or []
+
+    # Parcourt les Shading Group du mat
+    for shading_group in shading_groups:
+
+        # Récupère les displacement nodes
+        displacement_nodes = cmds.listConnections(
+            f"{shading_group}.displacementShader",
+            source=True,
+            destination=False
+        ) or []
+
+        for displacement_node in displacement_nodes:
+            # Récupère les files nodes connectées
+            file_nodes = cmds.listConnections(
+                f"{displacement_node}.displacement",
+                source=True,
+                destination=False,
+                type="file",
+            ) or []
+
+            for file_node in file_nodes:
+                add_texture_info(texture_infos, file_node, "Height")
+
+    # Regroupe les types donner a chaque texture
+    grouped_textures = {}
+
+    for file_node, file_path, texture_type in texture_infos:
+
+        if (file_node, file_path) not in grouped_textures:
+            grouped_textures[(file_node, file_path)] = []
+
+        grouped_textures[(file_node, file_path)].append(texture_type)
+
+    # Réinitialise la liste
+    texture_infos = []
+
+    for (file_node, file_path), texture_types in grouped_textures.items():
+
+        # Vérifie les types correspondant a une packed map
+        for packed_type, channels in packed_map_channels.items():
+
+            if set(texture_types) == set(channels):
+                # Ajoute la packed map
+                texture_infos.append((file_path, packed_type))
+                break
+
+        else: 
+            # Ajoute les textures individuelles
+            for texture_type in texture_types:
+                texture_infos.append((file_path, texture_type))
+                
+    return texture_infos
 
 def has_existing_connection(material, texture_infos):
     """Vérifie si les textures sélectionnées remplaceraient des connexions existantes."""
@@ -77,14 +222,8 @@ def has_existing_connection(material, texture_infos):
                 connected_node = connections[0]
 
                 # Vérifie si c'est un multiply divide créer par l'outil
-                if cmds.nodeType(connected_node) == "multiplyDivide":
-
-                    if cmds.attributeQuery(
-                        "is_ao_node",
-                        node=connected_node,
-                        exists=True
-                    ):
-                        return True
+                if is_ambient_occlusion_node(connected_node):
+                    return True
             continue
 
         # Vérification pour le height
@@ -367,14 +506,8 @@ def connect_ambient_occlusion_map(material, file_node, node_type, output="outCol
         connected_node = base_color_connection[0].split(".")[0]
 
         # Vérifie si c'est un multiply divide créer par l'outil
-        if cmds.nodeType(connected_node) == "multiplyDivide":
-
-            if cmds.attributeQuery(
-                "is_ao_node",
-                node=connected_node,
-                exists=True
-            ):
-                existing_multiply_node = connected_node
+        if is_ambient_occlusion_node(connected_node):
+            existing_multiply_node = connected_node
 
     # On utilise le multiply node existant
     if existing_multiply_node:
@@ -476,7 +609,7 @@ def connect_textures(material, file_nodes):
     # car elles doivent être traitées en dernier pour pas faire de conflit avec la base color
     file_nodes = sorted(
         file_nodes, 
-        key=lambda texture: texture[1] in ["Ambient Occlusion", "ARM", "ORM", "ORD"]
+        key=lambda texture: texture[1] in ["Ambient Occlusion", "ARM / ORM", "ORD"]
     )
 
     # Parcourt les files nodes et leurs type de texture
@@ -543,20 +676,14 @@ def connect_textures(material, file_nodes):
                 connected_node = connections[0]
 
                 # Vérifie si c'est un multiply divide créer par l'outil
-                if cmds.nodeType(connected_node) == "multiplyDivide":
-
-                    if cmds.attributeQuery(
-                        "is_ao_node",
-                        node=connected_node,
-                        exists=True
-                    ):
-                        # Remplace juste la base color
-                        cmds.connectAttr(
-                            f"{file_node}.outColor",
-                            f"{connected_node}.input1",
-                            force=True
-                        )
-                        continue
+                if is_ambient_occlusion_node(connected_node):
+                    # Remplace juste la base color
+                    cmds.connectAttr(
+                        f"{file_node}.outColor",
+                        f"{connected_node}.input1",
+                        force=True
+                    )
+                    continue
 
         # Connecte la texture au material si un attribut est compatible
         if attribute:
@@ -590,13 +717,7 @@ def connect_textures(material, file_nodes):
 
 # Dict pour les maps packed
 packed_map_channels = {
-    "ARM" : {
-        "Ambient Occlusion" : "outColorR",
-        "Roughness" : "outColorG",
-        "Metallic" : "outColorB"
-    },
-
-    "ORM" : {
+    "ARM / ORM" : {
         "Ambient Occlusion" : "outColorR",
         "Roughness" : "outColorG",
         "Metallic" : "outColorB"

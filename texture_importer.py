@@ -188,12 +188,8 @@ texture_types = {
         "gloss_map", "glossy"
     ],
 
-    "ARM" : [
-        "arm"
-    ],
-
-    "ORM" : [
-        "orm"
+    "ARM / ORM" : [
+        "arm", "orm"
     ],
 
     "ORD" : [
