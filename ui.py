@@ -251,7 +251,7 @@ class TextureImporterMaterialCreator(QWidget):
                 if self.radio_button_use_existing_material.isChecked():
                     if not textures_are_valid:
                         for file_path in new_file_paths:
-                            self.remove_texture(file_path)
+                            self.remove_texture(file_path, live_update=False)
                         return
 
                 # LIVE UPDATE
@@ -332,13 +332,26 @@ class TextureImporterMaterialCreator(QWidget):
 
         return textures_are_valid
 
-    def remove_texture(self, file_path):
-        """Supprime une texture ajoutée au tableau."""
+    def remove_texture(self, file_path, live_update=True):
+        """Supprime une texture ajoutée au tableau et du material si besoin."""
 
         # Récupère l'index de ma texture / row de celle-ci
         row = self.texture_paths.index(file_path)
 
         # LIVE UPDATE REMOVE TEXTURES
+
+        # Récupère les infos de la texture avant de la remove
+        if self.radio_button_use_existing_material.isChecked() and live_update:
+
+            material_name = self.existing_material_box.currentText()
+            texture_type = self.texture_table_box.cellWidget(row, 1).currentText()
+
+            # Appelle la fonction pour déconnecter les textures supprimées
+            material_creator.disconnect_texture(
+                material_name, 
+                file_path, 
+                texture_type
+            )
 
         # Supprime le chemin et le nom des listes
         self.texture_paths.pop(row)

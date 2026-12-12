@@ -261,6 +261,62 @@ def has_existing_connection(material, texture_infos):
 
     return False
 
+def disconnect_texture(material, file_path, texture_type):
+    """Pour le Live Update, déconnecte une texture du material selon son type."""
+
+    # Récupère le type du mat et ses attributs
+    node_type = get_material_type(material)
+    attributes = material_attributes.get(node_type, {})
+
+    # Récupère l'attribut qui corrsepond au type de texture
+    attribute = attributes.get(texture_type)
+
+    if not attribute:
+        return
+
+    # Récupère la connexion au input de l'attribut
+    connection = cmds.connectionInfo(
+        f"{material}.{attribute}",
+        sourceFromDestination=True
+    )
+
+    # Vérifie si la connexion existe sinon on return
+    if not connection:
+        return
+
+    # Récupère le nom du node sans son attribut
+    connected_node = connection.split(".")[0]
+
+    # Check si le node connecté est un file node
+    # Pour texture avec connexion directe
+    if cmds.nodeType(connected_node) == "file":
+        # Récupère le file path
+        connected_node_file_path = cmds.getAttr(f"{connected_node}.fileTextureName")
+
+        # Check si la texture est bien celle qu'on veut remove
+        if connected_node_file_path == file_path:
+            cmds.disconnectAttr(connection, f"{material}.{attribute}")
+
+    # Pour les textures avec des nodes intermédiaire
+    elif cmds.nodeType(connected_node) in ["reverse", "bump2d", "aiNormalMap"]:
+
+        # Récupère l'historique du node intermédiaire
+        intermediate_node_history = cmds.listHistory(connected_node)
+
+        # Récupère juste les files nodes
+        file_nodes = cmds.ls(intermediate_node_history, type="file")
+
+        for file_node in file_nodes:
+
+            # Récupère le file path de la texture connectée
+            connected_node_file_path = cmds.getAttr(f"{file_node}.fileTextureName")
+
+            # Check si le texture est celle qu'on veut remove
+            if connected_node_file_path == file_path:
+                cmds.disconnectAttr(connection, f"{material}.{attribute}")
+                break
+
+            
 
 def create_material(material_name, material_type, create_new_material):
     """Crée un nouveau matériau ou utilise un material déjà existant dans Maya."""
