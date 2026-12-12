@@ -232,45 +232,48 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Si des fichiers sont browser
         if files_to_browse:
+            self.add_textures_in_table(files_to_browse)
 
-            self.texture_table_box.setVisible(True)
-            self.browse_texture_button.setText("Add Textures")
+    def add_textures_in_table(self, file_paths):
+        """Ajoute les textures dans le tableau de textures sélectionnées."""
 
-            # Empêche l'ajout d'une texture déjà sélectionné
-            for file_path in files_to_browse:
-                if file_path in self.texture_paths:
-                    continue
+        self.texture_table_box.setVisible(True)
+        self.browse_texture_button.setText("Add Textures")
 
-                # Ajoute les chemins et les noms des nouvelles textures
-                self.texture_paths.append(file_path)
-                self.texture_file_names.append(os.path.basename(file_path))
-    
-                # Ajoute une nouvelle rangée
-                row = self.texture_table_box.rowCount()
-                self.texture_table_box.insertRow(row)
-    
-                # Affiche le nom de la texture
-                self.texture_table_box.setItem(
-                    row, 0, QTableWidgetItem(os.path.basename(file_path))
-                )
-    
-                # Création du bouton x pour retirer des textres
-                remove_texture_button = QPushButton("x")
-                remove_texture_button.setObjectName("removeTextureButton")
-                remove_texture_button.setMinimumWidth(26)
+        # Empêche l'ajout d'une texture déjà sélectionné
+        for file_path in file_paths:
+            if file_path in self.texture_paths:
+                continue
 
-                # Call la fonction pour remove
-                remove_texture_button.clicked.connect(
-                    lambda checked=False, path=file_path: self.remove_texture(path)
-                )
-    
-                # Ajoute le bouton 
-                self.texture_table_box.setCellWidget(
-                    row, 2, remove_texture_button
-                )
+            # Ajoute les chemins et les noms des nouvelles textures
+            self.texture_paths.append(file_path)
+            self.texture_file_names.append(os.path.basename(file_path))
 
-            # Appelle la fonction transmit_texture_info
-            self.display_texture_types()
+            # Ajoute une nouvelle rangée
+            row = self.texture_table_box.rowCount()
+            self.texture_table_box.insertRow(row)
+
+            # Affiche le nom de la texture
+            self.texture_table_box.setItem(
+                row, 0, QTableWidgetItem(os.path.basename(file_path))
+            )
+
+            # Création du bouton x pour retirer des textres
+            remove_texture_button = QPushButton("x")
+            remove_texture_button.setObjectName("removeTextureButton")
+            remove_texture_button.setMinimumWidth(26)
+            
+            # Call la fonction pour remove
+            remove_texture_button.clicked.connect(
+                lambda checked=False, path=file_path: self.remove_texture(path)
+            )
+
+            # Ajoute le bouton 
+            self.texture_table_box.setCellWidget(
+                row, 2, remove_texture_button
+            )
+        # Appelle la fonction transmit_texture_info
+        self.display_texture_types()
 
 
     def remove_texture(self, file_path):

@@ -106,7 +106,7 @@ def get_material_textures(material):
                             type="file"
                         ) or []
 
-                        for file_node in set(file_nodes):
+                        for file_node in file_nodes:
                             add_texture_info(texture_infos, file_node, map_type)
                     continue
 
@@ -178,14 +178,14 @@ def get_material_textures(material):
             # Ajoute les textures individuelles
             for texture_type in texture_types:
                 texture_infos.append((file_path, texture_type))
-                
+
     return texture_infos
 
 def has_existing_connection(material, texture_infos):
     """Vérifie si les textures sélectionnées remplaceraient des connexions existantes."""
 
     # Récupèration du type du mat
-    node_type = cmds.nodeType(material)
+    node_type = get_material_type(material)
 
     # Récupère les attributs compatible avec le mat
     attributes = material_attributes.get(node_type, {})
@@ -600,7 +600,7 @@ def connect_textures(material, file_nodes):
     """Connecte les textures au matériau selon leur type."""
 
     # Récupère le type du mat dans Maya
-    node_type = cmds.nodeType(material)
+    node_type = get_material_type(material)
 
     # Récupère les attributs compatibles avec le matériau
     attributes = material_attributes.get(node_type, {})
