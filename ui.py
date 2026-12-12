@@ -50,6 +50,9 @@ class TextureImporterMaterialCreator(QWidget):
         # Stock juste les noms des textures
         self.texture_file_names = []
 
+        # Stock les textures du mode Create New Material
+        self.new_material_texture_infos = []
+
         self.setWindowTitle("Texture Importer and Material Creator")
         self.setMinimumWidth(450)
         self.create_ui()
@@ -234,7 +237,7 @@ class TextureImporterMaterialCreator(QWidget):
         if files_to_browse:
             self.add_textures_in_table(files_to_browse)
 
-    def add_textures_in_table(self, file_paths):
+    def add_textures_in_table(self, file_paths, texture_infos=None):
         """Ajoute les textures dans le tableau de textures sélectionnées."""
 
         self.texture_table_box.setVisible(True)
@@ -262,7 +265,7 @@ class TextureImporterMaterialCreator(QWidget):
             remove_texture_button = QPushButton("x")
             remove_texture_button.setObjectName("removeTextureButton")
             remove_texture_button.setMinimumWidth(26)
-            
+
             # Call la fonction pour remove
             remove_texture_button.clicked.connect(
                 lambda checked=False, path=file_path: self.remove_texture(path)
@@ -273,8 +276,7 @@ class TextureImporterMaterialCreator(QWidget):
                 row, 2, remove_texture_button
             )
         # Appelle la fonction transmit_texture_info
-        self.display_texture_types()
-
+        self.display_texture_types(texture_infos)
 
     def remove_texture(self, file_path):
         """Supprime une texture ajoutée au tableau."""
@@ -297,7 +299,7 @@ class TextureImporterMaterialCreator(QWidget):
             # Permet le layout responsive
             self.resize_window(self.texture_group_box)
 
-    def display_texture_types(self):
+    def display_texture_types(self, texture_infos=None):
         """Détecte et affiche les types de textures sélectionnées."""
 
         # Listes des textures déjà détectées
@@ -314,7 +316,11 @@ class TextureImporterMaterialCreator(QWidget):
                 continue
 
             # Récupère le type de texture détecté
-            texture_type = texture_importer.detect_texture_type(file_name)
+            if texture_infos is not None:
+                texture_type = texture_infos[row][1]
+            else:
+                texture_type = texture_importer.detect_texture_type(file_name)
+
             texture_type_box = NoScrollComboBox()
 
             # On ajoute les types de texture map disponible dans le texture_type_box 
@@ -339,7 +345,6 @@ class TextureImporterMaterialCreator(QWidget):
         # Utilise la fonction pour vérifier les possibles conflits
         self.validate_texture_types(texture_infos)
    
-
     def transmit_texture_infos(self):
         """Récupère et transmet les infos des textures."""
 
@@ -356,6 +361,28 @@ class TextureImporterMaterialCreator(QWidget):
             texture_infos.append((file_path, texture_type))
 
         return texture_infos
+
+    def load_existing_material_textures(self, material_name):
+        """Charge les textures du matérial existant sélectionnés."""
+
+        # Récupère les textures connectées au mat
+        texture_infos = material_creator.get_material_textures(material_name)
+
+        # Vide les anciennes données et les row afin qu'elles soient vide pour recevoir les textures du mat sélectionné
+        self.texture_paths.clear()
+        self.texture_file_names.clear()
+        self.texture_table_box.setRowCount(0)
+
+        # Récupère les paths des textures
+        file_paths = [texture[0] for texture in texture_infos]
+
+        # Affiche les textures du mat
+        if file_paths:
+            self.add_textures_in_table(file_paths, texture_infos)
+
+        else:
+            self.texture_table_box.setVisible(False)
+            self.browse_texture_button.setText("Browse Textures")
 
     def update_materials_fields(self, value):
         """Met à jour les champs selon le mode de matériaux choisi."""
@@ -376,6 +403,9 @@ class TextureImporterMaterialCreator(QWidget):
         if checked:
             # Update la liste lorsqu'on change de mode (existing mat or new mat)
             if isinstance(value, bool):
+                # Stock les textures du mode Create New Material dans la liste
+                self.new_material_texture_infos = self.transmit_texture_infos()
+
                 self.update_existing_materials()
 
             # Récupère le matérial sélectionné dans exising mat
@@ -401,9 +431,33 @@ class TextureImporterMaterialCreator(QWidget):
             self.material_name_field.clear()
             self.material_type_box.setCurrentIndex(0)
 
+            # Restauration des textures stockées dans new_material_textures infos
+            # quand on quitte le mode use existing mat
+
+            # Vide les textures du mat existants
+            self.texture_paths.clear()
+            self.texture_file_names.clear()
+            self.texture_table_box.setRowCount(0)
+
+            # Récupère les path des texture stockées
+            file_paths = [
+                texture[0] for texture in self.new_material_texture_infos
+            ]
+
+            # Restaure les textures du nouveau mat
+            if file_paths:
+                self.add_textures_in_table(
+                    file_paths,
+                    self.new_material_texture_infos
+                )
+
+            else:
+                self.texture_table_box.setVisible(False)
+                self.browse_texture_button.setText("Browse Textures")
+
+
         # Permet le layout responsive
         self.resize_window(self.material_group_box)
-
 
     def update_existing_materials(self):
         """Met à jour la liste des matériaux existant dans Maya."""
@@ -411,11 +465,20 @@ class TextureImporterMaterialCreator(QWidget):
         # Récupère les matériaux dans la scène avec la fonction get_existing_materials dans material_creator
         materials = material_creator.get_existing_materials()
 
+        # Pour éviter que le chargement d'un mat existant se fasse plusieurs fois 
+        # quand on actualise existing_material_box car on veut que update materials fields 
+        # soit call quand on sélectionne un mat et non quand on rempli automatiquement un QComboBox
+        # Bloque de facon temporaire les signaux
+        self.existing_material_box.blockSignals(True)
+
         # Vide la liste pour pas avoir de double
         self.existing_material_box.clear()
 
         # Ajout les materiaux dans exisiting material box
         self.existing_material_box.addItems(materials)
+
+        # Réactive les signaux
+        self.existing_material_box.blockSignals(False)
 
     def transmit_material_infos(self):
         """Récupère et transmet les infos des matériaux."""
