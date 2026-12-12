@@ -277,6 +277,9 @@ class TextureImporterMaterialCreator(QWidget):
             )
         # Appelle la fonction transmit_texture_info
         self.display_texture_types(texture_infos)
+        
+        # Permet le layout responsive
+        self.resize_window(self.texture_group_box)
 
     def remove_texture(self, file_path):
         """Supprime une texture ajoutée au tableau."""
@@ -384,6 +387,9 @@ class TextureImporterMaterialCreator(QWidget):
             self.texture_table_box.setVisible(False)
             self.browse_texture_button.setText("Browse Textures")
 
+        # Permet le layout responsive
+        self.resize_window(self.texture_group_box)
+
     def update_materials_fields(self, value):
         """Met à jour les champs selon le mode de matériaux choisi."""
 
@@ -398,6 +404,9 @@ class TextureImporterMaterialCreator(QWidget):
         self.material_name_field.setEnabled(not checked)
         self.material_type_box.setEnabled(not checked)
 
+        # Temporaire
+        self.create_material_button.setEnabled(not checked)
+
         # on doit update la liste des materials existants
         # Vérifie si on utilise un matérial qui existe
         if checked:
@@ -410,6 +419,9 @@ class TextureImporterMaterialCreator(QWidget):
 
             # Récupère le matérial sélectionné dans exising mat
             material_name = self.existing_material_box.currentText()
+
+            # Charge les textures du mat sélectionn.
+            self.load_existing_material_textures(material_name)
 
             if material_name:
                 # Récupere le type maya
@@ -454,6 +466,9 @@ class TextureImporterMaterialCreator(QWidget):
             else:
                 self.texture_table_box.setVisible(False)
                 self.browse_texture_button.setText("Browse Textures")
+
+                # Permet le layout responsive
+                self.resize_window(self.texture_group_box)
 
 
         # Permet le layout responsive
