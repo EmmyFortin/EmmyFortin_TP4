@@ -235,7 +235,44 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Si des fichiers sont browser
         if files_to_browse:
-            self.add_textures_in_table(files_to_browse)
+
+            # Conserve uniquement les nouvelles textures
+            new_file_paths = []
+
+            for file_path in files_to_browse:
+                if file_path not in self.texture_paths:
+                    new_file_paths.append(file_path)
+            
+
+            # Vérification pour pas call la fonction si ya pas de nouvelles textures ajoutées
+            if new_file_paths:
+                textures_are_valid = self.add_textures_in_table(new_file_paths)
+
+                # LIVE UPDATE
+                if self.radio_button_use_existing_material.isChecked() and textures_are_valid:
+
+                    # On récupère juste les infos des nouvelles textures
+                    # Utilise le slicing pour récupèrer une partie de la liste.
+                    # L'index négatif permet de compter à partir de la fin de la liste.
+                    # Le : permet de récupérer les éléments à partir de cet index jusqu'à la fin.
+                    texture_infos = self.transmit_texture_infos()
+                    new_number_of_textures = len(new_file_paths)
+                    new_texture_infos = texture_infos[-new_number_of_textures:]
+
+                    # On garde pas les textures avec le type Unknown 
+                    # car on veut pas les ajouter sans type connu pour éviter des erreurs
+                    valid_texture_infos = []
+
+                    for texture in new_texture_infos:
+                        if texture[1] != "Unknown":
+                            valid_texture_infos.append(texture)
+
+                    # Temporaire
+                    print(new_texture_infos)
+
+                    # Vérifie que ya pas de conflits entre les textures déjà présente dans le mat et les nouvelles
+                    if not self.validate_texture_types(texture_infos):
+                        return
 
     def add_textures_in_table(self, file_paths, texture_infos=None):
         """Ajoute les textures dans le tableau de textures sélectionnées."""
@@ -245,8 +282,6 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Empêche l'ajout d'une texture déjà sélectionné
         for file_path in file_paths:
-            if file_path in self.texture_paths:
-                continue
 
             # Ajoute les chemins et les noms des nouvelles textures
             self.texture_paths.append(file_path)
@@ -275,11 +310,13 @@ class TextureImporterMaterialCreator(QWidget):
             self.texture_table_box.setCellWidget(
                 row, 2, remove_texture_button
             )
-        # Appelle la fonction transmit_texture_info
-        self.display_texture_types(texture_infos)
+
+        textures_are_valid = self.display_texture_types(texture_infos)
         
         # Permet le layout responsive
         self.resize_window(self.texture_group_box)
+
+        return textures_are_valid
 
     def remove_texture(self, file_path):
         """Supprime une texture ajoutée au tableau."""
@@ -346,7 +383,7 @@ class TextureImporterMaterialCreator(QWidget):
         texture_infos = self.transmit_texture_infos()
 
         # Utilise la fonction pour vérifier les possibles conflits
-        self.validate_texture_types(texture_infos)
+        return self.validate_texture_types(texture_infos)
    
     def transmit_texture_infos(self):
         """Récupère et transmet les infos des textures."""
@@ -377,7 +414,9 @@ class TextureImporterMaterialCreator(QWidget):
         self.texture_table_box.setRowCount(0)
 
         # Récupère les paths des textures
-        file_paths = [texture[0] for texture in texture_infos]
+        file_paths = []
+        for texture in texture_infos:
+            file_paths.append(texture[0])
 
         # Affiche les textures du mat
         if file_paths:
@@ -452,9 +491,10 @@ class TextureImporterMaterialCreator(QWidget):
             self.texture_table_box.setRowCount(0)
 
             # Récupère les path des texture stockées
-            file_paths = [
-                texture[0] for texture in self.new_material_texture_infos
-            ]
+            file_paths = []
+
+            for texture in self.new_material_texture_infos:
+                file_paths.append(texture[0])
 
             # Restaure les textures du nouveau mat
             if file_paths:
@@ -624,7 +664,10 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Récupère les types de textures sélectionnées
         # texture[1] = type de texture et texture = file_path
-        texture_types = [texture[1] for texture in texture_infos]
+        texture_types = []
+        
+        for texture in texture_infos:
+            texture_types.append(texture[1])
 
         # Vérifie si un même type de texture est présent plus d'une fois avant de créer le mat
         for texture_type in texture_types:
