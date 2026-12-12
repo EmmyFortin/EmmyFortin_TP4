@@ -23,6 +23,19 @@ def existing_material_name(material_name):
     """Vérifie si le nom du material existe déjà."""
     return cmds.objExists(material_name)
 
+def get_material_textures(material):
+    """Récupère les file nodes (textures) connectés au material."""
+
+    # Vérifie si le mat existe
+    if not existing_material_name(material):
+        return[]
+
+    # Récupère les nodes déjà la
+    material_history = cmds.listHistory(material) or []
+
+    # Récupère le files nodes
+    return cmds.ls(material_history, type="file") or []
+
 def has_existing_connection(material, texture_infos):
     """Vérifie si les textures sélectionnées remplaceraient des connexions existantes."""
 
