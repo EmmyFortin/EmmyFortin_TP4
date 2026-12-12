@@ -338,6 +338,8 @@ class TextureImporterMaterialCreator(QWidget):
         # Récupère l'index de ma texture / row de celle-ci
         row = self.texture_paths.index(file_path)
 
+        # LIVE UPDATE REMOVE TEXTURES
+
         # Supprime le chemin et le nom des listes
         self.texture_paths.pop(row)
         self.texture_file_names.pop(row)
