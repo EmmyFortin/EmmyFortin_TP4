@@ -243,10 +243,16 @@ class TextureImporterMaterialCreator(QWidget):
                 if file_path not in self.texture_paths:
                     new_file_paths.append(file_path)
             
-
             # Vérification pour pas call la fonction si ya pas de nouvelles textures ajoutées
             if new_file_paths:
                 textures_are_valid = self.add_textures_in_table(new_file_paths)
+
+                # On remove les nouvelles textures si ya un conflit en mode Use Existing mat
+                if self.radio_button_use_existing_material.isChecked():
+                    if not textures_are_valid:
+                        for file_path in new_file_paths:
+                            self.remove_texture(file_path)
+                        return
 
                 # LIVE UPDATE
                 if self.radio_button_use_existing_material.isChecked() and textures_are_valid:
@@ -267,8 +273,16 @@ class TextureImporterMaterialCreator(QWidget):
                         if texture[1] != "Unknown":
                             valid_texture_infos.append(texture)
 
-                    # Temporaire
-                    print(new_texture_infos)
+                    # Connecte les nouvelles textures au mat existant
+                    if valid_texture_infos: 
+                        # Récupère le mat sélectionné
+                        material_name = self.existing_material_box.currentText()
+
+                        # Création des files nodes des nouvelles textures
+                        file_nodes = texture_importer.create_file_nodes(valid_texture_infos)
+
+                        # Connecte les textures au mat
+                        material_creator.connect_textures(material_name, file_nodes)
 
                     # Vérifie que ya pas de conflits entre les textures déjà présente dans le mat et les nouvelles
                     if not self.validate_texture_types(texture_infos):
@@ -665,7 +679,7 @@ class TextureImporterMaterialCreator(QWidget):
         # Récupère les types de textures sélectionnées
         # texture[1] = type de texture et texture = file_path
         texture_types = []
-        
+
         for texture in texture_infos:
             texture_types.append(texture[1])
 
