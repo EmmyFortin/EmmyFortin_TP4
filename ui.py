@@ -462,6 +462,12 @@ class TextureImporterMaterialCreator(QWidget):
                         file_nodes_to_connect.append((file_node, new_texture_type))
                         break
 
+                    # Si aucun file node connecté n'a été trouvé
+                    else:
+                        file_nodes_to_connect.extend(
+                            texture_importer.create_file_nodes([(file_path, new_texture_type)])
+                        )
+
             # Reconnecte les textures selon leur nouveau type
             material_creator.connect_textures(material_name, file_nodes_to_connect)
 
