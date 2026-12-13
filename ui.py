@@ -443,6 +443,25 @@ class TextureImporterMaterialCreator(QWidget):
                 if texture not in old_texture_infos:
                     textures_to_connect.append(texture)
 
+            # Vérification de compatibilité
+            # Récupére les attributs comptabiles avec le mat
+            node_type = material_creator.get_material_type(material_name)
+            attributes = material_creator.material_attributes.get(node_type, {})
+
+            # Check la compatibilité avec le nouveau type
+            for file_path, new_texture_type in textures_to_connect:
+
+                if new_texture_type in ["Unknown", "Ambient Occlusion", "Height"]:
+                    continue
+
+                if new_texture_type in material_creator.packed_map_channels:
+                    continue
+
+                if new_texture_type not in attributes:
+                    self.create_message("incompatible_texture_type")
+                    self.load_existing_material_textures(material_name)
+                    return
+
             # Déconnecte les textures dont le type a changé
             for file_path, old_texture_type in textures_to_disconnect:
                 material_creator.disconnect_texture(
@@ -470,8 +489,6 @@ class TextureImporterMaterialCreator(QWidget):
 
             # Reconnecte les textures selon leur nouveau type
             material_creator.connect_textures(material_name, file_nodes_to_connect)
-
-
 
     def transmit_texture_infos(self):
         """Récupère et transmet les infos des textures."""
@@ -717,6 +734,11 @@ class TextureImporterMaterialCreator(QWidget):
                 "Duplicate Texture Type",
                 "More than one texture of the same type have been selected.\n"
                 "Please select only one texture per texture type."
+            ),
+
+            "incompatible_texture_type":(
+                "Incompatible Texture Type",
+                "This texture type is not compatible with the selected material."
             )
         }
 
