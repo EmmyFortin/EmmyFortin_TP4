@@ -400,6 +400,9 @@ class TextureImporterMaterialCreator(QWidget):
             # Détecte le texture type de la texture sélectionné
             texture_type_box.setCurrentText(texture_type)
 
+            # LIVE UPDATE
+            texture_type_box.currentTextChanged.connect(self.update_texture_type)
+
             # Ajoute le QComboBox dans la deuxième colonne de la table
             self.texture_table_box.setCellWidget(row, 1, texture_type_box)
 
@@ -413,6 +416,33 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Utilise la fonction pour vérifier les possibles conflits
         return self.validate_texture_types(texture_infos)
+
+    def update_texture_type(self, texture_type):
+        """Met à jour le type de la texture en Live Update."""
+
+        # Uniquement possible de faire cela en mode use/editing existing mat
+        if self.radio_button_use_existing_material.isChecked():
+            # Besoin de connaitre le material que je modifie
+            material_name = self.existing_material_box.currentText()
+
+            # Récupère ses connexions actuelles de ce mat pour pouvoir les changer
+            old_texture_infos = material_creator.get_material_textures(material_name)
+
+            # Récupère les infos actuelle du tableau 
+            new_texture_infos = self.transmit_texture_infos()
+
+            # Comparer les deux variables pour trouver quelle texutre a changer de type
+            for texture in old_texture_infos:
+                if texture not in new_texture_infos:
+                    print("remove", texture)
+
+            for texture in new_texture_infos:
+                if texture not in old_texture_infos:
+                    print ("connecter", texture)
+
+
+
+
    
     def transmit_texture_infos(self):
         """Récupère et transmet les infos des textures."""
