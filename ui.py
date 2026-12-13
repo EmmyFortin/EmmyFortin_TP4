@@ -116,7 +116,7 @@ class TextureImporterMaterialCreator(QWidget):
             ""
         ])
 
-        # Permet d'avoir deux colonnes qui prennent 50% de largeur chaque - la largeur du bouton add
+        # Permet d'avoir deux colonnes qui prennent 50% de largeur chaque - la largeur du bouton x
         self.texture_table_box.horizontalHeader().setSectionResizeMode(
             QHeaderView.Stretch
         )
