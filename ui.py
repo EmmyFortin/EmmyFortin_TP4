@@ -422,8 +422,10 @@ class TextureImporterMaterialCreator(QWidget):
             # Récupère les infos actuelle du tableau 
             new_texture_infos = self.transmit_texture_infos()
 
+            node_type = material_creator.get_material_type(material_name)
+
             # Checker pour des conflits danss les nouvelles texutres info
-            if not self.validate_texture_types(new_texture_infos):
+            if not self.validate_texture_types(new_texture_infos, node_type):
                 # Puisqu'il y a un conflit on remet les textures actuellement connectées au mat
                 self.load_existing_material_textures(material_name)
                 return
@@ -770,7 +772,7 @@ class TextureImporterMaterialCreator(QWidget):
 
             return answer == QMessageBox.StandardButton.Yes
 
-    def validate_texture_types(self, texture_infos):
+    def validate_texture_types(self, texture_infos, node_type=None):
         """Vérifie les conflits entre les types de textures sélectionnées."""
 
         # Récupère les types de textures sélectionnées
@@ -820,6 +822,21 @@ class TextureImporterMaterialCreator(QWidget):
             self.create_message("packed_map_conflict")
             return False
         
+        # Vérification de la comptabilité des textures avec le material
+        if node_type is not None:
+            attributes = material_creator.material_attributes.get(node_type, {})
+
+            for texture_type in texture_types:
+                if texture_type in ["Unknown", "Ambient Occlusion", "Height"]:
+                    continue
+
+                if texture_type in material_creator.packed_map_channels:
+                    continue
+
+                if texture_type not in attributes:
+                    self.create_message("incompatible_texture_type")
+                    return False
+
         return True
 
     def material_creation_process(self):
@@ -842,7 +859,8 @@ class TextureImporterMaterialCreator(QWidget):
             return
 
         # Utilise la fonction pour vérifier les possibles conflits
-        if not self.validate_texture_types(texture_infos):
+        node_type = material_creator.material_types[material_type]
+        if not self.validate_texture_types(texture_infos, node_type):
             return
 
         if not create_new_material:
