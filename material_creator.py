@@ -267,6 +267,16 @@ def has_existing_connection(material, texture_infos):
 
     return False
 
+def is_same_texture(file_node, file_path):
+    """Vérifie si le file node correspond à la texture sélectionnée."""
+
+    # C'est bien un file node ?
+    if cmds.nodeType(file_node) != "file":
+        return False
+    
+    # Son chemin correspond au chemin de la texture sélectionnée ?
+    return cmds.getAttr(f"{file_node}.fileTextureName") == file_path
+
 def disconnect_texture(material, file_path, texture_type):
     """Pour le Live Update, déconnecte une texture du material selon son type."""
 
@@ -333,13 +343,8 @@ def disconnect_texture(material, file_path, texture_type):
 
     # Check si le node connecté est un file node
     # Pour texture avec connexion directe
-    if cmds.nodeType(connected_node) == "file":
-        # Récupère le file path
-        connected_node_file_path = cmds.getAttr(f"{connected_node}.fileTextureName")
-
-        # Check si la texture est bien celle qu'on veut remove
-        if connected_node_file_path == file_path:
-            cmds.disconnectAttr(connection, f"{material}.{attribute}")
+    if is_same_texture(connected_node, file_path):
+        cmds.disconnectAttr(connection, f"{material}.{attribute}")
 
     # Pour les textures avec des nodes intermédiaire
     elif cmds.nodeType(connected_node) in ["reverse", "bump2d", "aiNormalMap"]:
