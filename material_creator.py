@@ -33,6 +33,17 @@ def is_ambient_occlusion_node(node):
         )
     )
 
+def is_existing_shading_groups(material):
+    """Récupère les Shading Groups existants du matérial."""
+
+    return cmds.listConnections(
+        material,
+        source=False,
+        destination=True,
+        type="shadingEngine"
+    ) or []
+    
+
 def add_texture_info(texture_infos, file_node, texture_type):
     """Récupère le path de la texture et ajoute ses infos dans texture_infos."""
 
@@ -122,12 +133,7 @@ def get_material_textures(material):
 
 
     # Gestion du height map
-    shading_groups = cmds.listConnections(
-        material,
-        source=False,
-        destination=True,
-        type="shadingEngine"
-    ) or []
+    shading_groups = is_existing_shading_groups(material)
 
     # Parcourt les Shading Group du mat
     for shading_group in shading_groups:
@@ -268,6 +274,28 @@ def disconnect_texture(material, file_path, texture_type):
     node_type = get_material_type(material)
     attributes = material_attributes.get(node_type, {})
 
+    # Pour ma height map
+    if texture_type == "Height":
+        # Récupère les shading groups
+        shading_groups = is_existing_shading_groups(material)
+
+        # Parcourt les shading groups du mat
+        for shading_group in shading_groups:
+            # Récupère la connexion du displacementShader
+            connection = cmds.connectionInfo(
+                f"{shading_group}.displacementShader",
+                sourceFromDestination=True
+            )
+            
+            if connection:
+
+                cmds.disconnectAttr(
+                    connection,
+                    f"{shading_group}.displacementShader"
+                )
+
+        return
+    
     # Récupère l'attribut qui corrsepond au type de texture
     # Pour pas perdre la base color si on déco l'AO on fait un condition
     if texture_type == "Ambient Occlusion":
