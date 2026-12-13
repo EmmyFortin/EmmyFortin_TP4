@@ -431,6 +431,10 @@ class TextureImporterMaterialCreator(QWidget):
             # Récupère les infos actuelle du tableau 
             new_texture_infos = self.transmit_texture_infos()
 
+            # Checker pour des conflits danss les nouvelles texutres info
+            if not self.validate_texture_types(new_texture_infos):
+                return
+
             # Comparer les deux variables pour trouver quelle texutre a changer de type
             for texture in old_texture_infos:
                 if texture not in new_texture_infos:
@@ -441,9 +445,6 @@ class TextureImporterMaterialCreator(QWidget):
                     print ("connecter", texture)
 
 
-
-
-   
     def transmit_texture_infos(self):
         """Récupère et transmet les infos des textures."""
 
