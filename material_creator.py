@@ -274,6 +274,18 @@ def disconnect_texture(material, file_path, texture_type):
     node_type = get_material_type(material)
     attributes = material_attributes.get(node_type, {})
 
+    # Pour mes packed maps
+    if texture_type in packed_map_channels:
+
+        # Récupère les texutre type dans les packed maps
+        channels = packed_map_channels[texture_type]
+
+        # Parcourt chaque type et les deco 
+        for channel_texture_type in channels:
+            disconnect_texture(material, file_path, channel_texture_type)
+
+        return
+
     # Pour ma height map
     if texture_type == "Height":
         # Récupère les shading groups
