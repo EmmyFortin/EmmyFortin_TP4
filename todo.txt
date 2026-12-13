@@ -5,13 +5,14 @@ parfois on voit bien tout le nom des textures sélectionnées et parfois non. qu
 
 dans create new mat quand j'ajoute un texture avec un type que j,ai déjà jai le message d'avertissement mais la texture est tout de m^^eme ajoutée faudrait géré ça autrement
 
+ao == une plaie
+c'est chiant que le live update fonctionne juste dans use exisitng mat mais en meme temps je comprend why
 
 live update ? 
 ctrl z
 checker le devis
 .mod
 .readme
-
 
 
 

@@ -269,7 +269,11 @@ def disconnect_texture(material, file_path, texture_type):
     attributes = material_attributes.get(node_type, {})
 
     # Récupère l'attribut qui corrsepond au type de texture
-    attribute = attributes.get(texture_type)
+    # Pour pas perdre la base color si on déco l'AO on fait un condition
+    if texture_type == "Ambient Occlusion":
+        attribute = attributes.get("Base Color")
+    else:
+        attribute = attributes.get(texture_type)
 
     if not attribute:
         return
@@ -316,8 +320,58 @@ def disconnect_texture(material, file_path, texture_type):
                 cmds.disconnectAttr(connection, f"{material}.{attribute}")
                 break
 
-            
+    # Pour l'AO
+    elif texture_type == "Ambient Occlusion" and is_ambient_occlusion_node(connected_node):
 
+        # Récupère la connexion de la base color dans le multiplydivde node
+        base_color_connection = cmds.connectionInfo(
+            f"{connected_node}.input1",
+            sourceFromDestination=True
+        )
+        # Déconnecte le multiply divde du mat
+        cmds.disconnectAttr(connection, f"{material}.{attribute}")
+
+        if base_color_connection:
+
+            # On reco la base color au mat sans node intermedaire
+            cmds.connectAttr(
+                base_color_connection,
+                f"{material}.{attribute}"
+            )
+
+        else:
+            # on remet la coleur de base du mat (inverse de connect_ambient_occlusion_map())
+            color = cmds.getAttr(f"{connected_node}.input1")[0]
+
+            cmds.setAttr(
+                f"{material}.{attribute}",
+                *color,
+                type="float3"
+            )
+
+    # Pour Base color quand ya une AO
+    elif texture_type == "Base Color" and is_ambient_occlusion_node(connected_node):
+
+        # Récupère la connexion de la base color dans le multiplydivde node
+        base_color_connection = cmds.connectionInfo(
+            f"{connected_node}.input1",
+            sourceFromDestination=True
+        )
+
+        if base_color_connection:
+
+            cmds.disconnectAttr(
+                base_color_connection,
+                f"{connected_node}.input1"
+            )
+            # Met la couleur blanche pour garder l'effet du AO
+            cmds.setAttr(
+                f"{connected_node}.input1",
+                1,1,1,
+                type="float3"
+            )
+
+            
 def create_material(material_name, material_type, create_new_material):
     """Crée un nouveau matériau ou utilise un material déjà existant dans Maya."""
 

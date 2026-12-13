@@ -150,7 +150,7 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Création des QRadioButtons
         self.radio_button_create_new_material = QRadioButton("Create New Material")
-        self.radio_button_use_existing_material = QRadioButton("Use Existing Material")
+        self.radio_button_use_existing_material = QRadioButton("Edit Existing Material")
 
         # Actif par défaut
         self.radio_button_create_new_material.setChecked(True)
@@ -671,7 +671,8 @@ class TextureImporterMaterialCreator(QWidget):
             QMessageBox.information(
                 self,
                 "Material Created",
-                "Material created succesfully."
+                "Material created succesfully.\n"
+                "To modify your material, switch to Edit Existing Material."
             )
 
         # Message avec une question et des boutons 
