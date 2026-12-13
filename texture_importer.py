@@ -22,6 +22,35 @@ def detect_texture_type(file_name):
     # Si aucun keyname correspond au nom du fichier on retourne unknown
     return "Unknown"
 
+def configure_file_node(file_node, texture_type):
+    """Configure les paramètres du file node selon le type de la texture."""
+
+    # GESTION COLOR SPACE
+    # BaseColor et emissive = srgb le reste = raw
+    if texture_type in ["Base Color", "Emissive", "Specular"]:
+        color_space = "sRGB"
+    else:
+        color_space = "Raw"
+
+    # On désactive l'option que tout les files importer sont mise auto en sRGB
+    cmds.setAttr(f"{file_node}.ignoreColorSpaceFileRules", True)
+
+    # Attribution du Color Space
+    cmds.setAttr(
+        f"{file_node}.colorSpace",
+        color_space,
+        type="string"
+    )
+
+    # Détermine si la texture est en alpha Luminance (ON)
+    cmds.setAttr(
+        f"{file_node}.alphaIsLuminance",
+        texture_type in [
+            "Roughness", "Metallic", "Glossiness", 
+            "Height", "Opacity", "Specular Level"
+        ]
+    )
+
 def create_file_nodes(texture_infos):
     """Crée un File node pour chaque texture sélectionée."""
 
@@ -29,6 +58,10 @@ def create_file_nodes(texture_infos):
     file_nodes = []
     # Parcourt chaque chemin des textures selectionnées
     for file_path, texture_type in texture_infos:
+
+        # Ignore les textures sans type connu
+        if texture_type == "Unknown":
+            continue
 
         # On récupère le no du fichier texture
         file_name = os.path.splitext(os.path.basename(file_path))[0]
@@ -54,29 +87,9 @@ def create_file_nodes(texture_infos):
             type="string"
         )
 
-        # GESTION COLOR SPACE
-        # BaseColor et emissive = srgb le reste = raw
-
-        if texture_type in ["Base Color", "Emissive", "Specular"]:
-            color_space = "sRGB"
-
-        else:
-            color_space = "Raw"
-
-        # On désactive l'option que tout les files importer sont mise auto en sRGB
-        cmds.setAttr(f"{file_node}.ignoreColorSpaceFileRules", True)
-
-        # Attribution du Color Space
-        cmds.setAttr(
-            f"{file_node}.colorSpace",
-            color_space,
-            type="string"
-        )
-
-        # Détermine si la texture est en alpha Luminance (ON)
-        if texture_type in ["Roughness", "Metallic", "Glossiness", "Height", "Opacity", "Specular Level"]:
-            cmds.setAttr(f"{file_node}.alphaIsLuminance", True)
-
+        # Configure les paramètres du file node
+        configure_file_node(file_node, texture_type)
+        
         # Ajoute les file nodes crées dans la liste
         file_nodes.append((file_node, texture_type))
 

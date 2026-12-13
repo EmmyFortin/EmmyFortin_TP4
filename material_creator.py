@@ -52,7 +52,7 @@ def add_texture_info(texture_infos, file_node, texture_type):
     if (file_node, file_path, texture_type) not in texture_infos:
         texture_infos.append((file_node, file_path, texture_type))
 
-def get_material_textures(material):
+def get_material_textures(material, include_file_nodes=False):
     """Récupère les file nodes (textures) connectés au material et leur types."""
 
     # Vérifie si le mat existe
@@ -131,7 +131,6 @@ def get_material_textures(material):
             for file_node in file_nodes:
                 add_texture_info(texture_infos, file_node, detected_type)
 
-
     # Gestion du height map
     shading_groups = is_existing_shading_groups(material)
 
@@ -176,14 +175,21 @@ def get_material_textures(material):
         for packed_type, channels in packed_map_channels.items():
 
             if set(texture_types) == set(channels):
-                # Ajoute la packed map
-                texture_infos.append((file_path, packed_type))
+
+                # Ajoute la packed map avec ou sans file node name
+                if include_file_nodes:
+                    texture_infos.append((file_node, file_path, packed_type))
+                else:
+                    texture_infos.append((file_path, packed_type))
                 break
 
         else: 
             # Ajoute les textures individuelles
             for texture_type in texture_types:
-                texture_infos.append((file_path, texture_type))
+                if include_file_nodes:
+                    texture_infos.append((file_node, file_path, texture_type))
+                else:
+                    texture_infos.append((file_path, texture_type))
 
     return texture_infos
 
@@ -313,7 +319,7 @@ def disconnect_texture(material, file_path, texture_type):
                 # Pour les Packed Maps
                 # Récupère le nom du displacmentShader sans son attribut
                 displacement_node = connection.split(".")[0]
-                
+
                 # Récupère les files nodes connectés au displacement shader
                 file_nodes = cmds.listConnections(
                     f"{displacement_node}.displacement",
