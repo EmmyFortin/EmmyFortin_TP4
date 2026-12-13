@@ -310,12 +310,26 @@ def disconnect_texture(material, file_path, texture_type):
             )
             
             if connection:
+                # Pour les Packed Maps
+                # Récupère le nom du displacmentShader sans son attribut
+                displacement_node = connection.split(".")[0]
+                
+                # Récupère les files nodes connectés au displacement shader
+                file_nodes = cmds.listConnections(
+                    f"{displacement_node}.displacement",
+                    source=True,
+                    destination=False,
+                    type="file"
+                ) or []
 
-                cmds.disconnectAttr(
-                    connection,
-                    f"{shading_group}.displacementShader"
-                )
-
+                for file_node in file_nodes:
+                    # Vérifie si la texture est celle qu'on veut remove
+                    if is_same_texture(file_node, file_path):
+                        cmds.disconnectAttr(
+                            connection,
+                            f"{shading_group}.displacementShader"
+                        )   
+                        break
         return
     
     # Récupère l'attribut qui corrsepond au type de texture
@@ -356,17 +370,31 @@ def disconnect_texture(material, file_path, texture_type):
         file_nodes = cmds.ls(intermediate_node_history, type="file")
 
         for file_node in file_nodes:
-
-            # Récupère le file path de la texture connectée
-            connected_node_file_path = cmds.getAttr(f"{file_node}.fileTextureName")
-
-            # Check si le texture est celle qu'on veut remove
-            if connected_node_file_path == file_path:
+            if is_same_texture(file_node, file_path):
                 cmds.disconnectAttr(connection, f"{material}.{attribute}")
                 break
 
     # Pour l'AO
     elif texture_type == "Ambient Occlusion" and is_ambient_occlusion_node(connected_node):
+
+        # Pour les Packed Maps
+        file_nodes = cmds.listConnections(
+            f"{connected_node}.input2",
+            source=True,
+            destination=False,
+            type="file"
+        ) or []
+
+        # Vérifie si AO est bien la texture sélectionné
+        same_texture = False
+
+        for file_node in file_nodes:
+            if is_same_texture(file_node, file_path):
+                same_texture = True
+                break
+
+        if not same_texture:
+            return
 
         # Récupère la connexion de la base color dans le multiplydivde node
         base_color_connection = cmds.connectionInfo(
@@ -404,6 +432,12 @@ def disconnect_texture(material, file_path, texture_type):
         )
 
         if base_color_connection:
+            # Récupère encore le file node de la base color
+            file_node = base_color_connection.split(".")[0]
+
+            # Vérifie si la texture est bien celle qu'on veut remove
+            if not is_same_texture(file_node, file_path):
+                return
 
             cmds.disconnectAttr(
                 base_color_connection,
