@@ -23,11 +23,18 @@ import os
 import maya.OpenMayaUI as omui
 from shiboken6 import wrapInstance
 
+# CONSTANTES
+WINDOW_MIN_WIDTH = 450
+FIELD_HEIGHT = 40
+TABLE_MIN_HEIGHT = 150
+TABLE_MAX_HEIGHT = 250
+BROWSE_BUTTON_MIN_HEIGHT = 80
+REMOVE_BUTTON_MIN_WIDTH = 26
+
 # Pour avoir la fênetre du tool always on top
 def maya_main_window():
     pointer = omui.MQtUtil.mainWindow()
     return wrapInstance(int(pointer),QWidget)
-
 
 # Petite classe pour ne pas scroll accidentellement dans les QComboBox
 # Au lieu de mettre un QComboBox je vais dircement mettre NoScrollQComboBox 
@@ -43,7 +50,6 @@ class TextureImporterMaterialCreator(QWidget):
     def __init__(self):
         super().__init__(maya_main_window())
         self.setWindowFlags(Qt.Window)
-        # self.source = None
 
         # Stock les chemins complets des textures
         self.texture_paths = []
@@ -90,6 +96,7 @@ class TextureImporterMaterialCreator(QWidget):
         return material_name, node_type
 
     def create_ui(self):
+        """Fonction qui crée le UI."""
 
         # Création du layout principal
         self.main_layout = QVBoxLayout(self)
@@ -97,9 +104,6 @@ class TextureImporterMaterialCreator(QWidget):
         # Création des 2 sections de l'outil
         self.texture_group_box = QGroupBox("Texture Importer")
         self.material_group_box = QGroupBox("Material Creator")
-
-        # Variable pour la hauteur des champs
-        self.height_value = 40
         
         # Création des layouts des group box
         self.texture_group_layout = QVBoxLayout()
@@ -114,15 +118,15 @@ class TextureImporterMaterialCreator(QWidget):
         # Browse Texture Button
         self.texture_files_label = QLabel("Select Texture Files")
         self.browse_texture_button = QPushButton("Browse Textures")
-        self.browse_texture_button.setMinimumHeight(80)
+        self.browse_texture_button.setMinimumHeight(BROWSE_BUTTON_MIN_HEIGHT)
         self.browse_texture_button.setIcon(
             self.style().standardIcon(QStyle.SP_DirOpenIcon)
         )
 
         # Création du QTableWidget pour afficher les texture sélectionné
         self.texture_table_box = QTableWidget(columnCount=3)
-        self.texture_table_box.setMinimumHeight(150)
-        self.texture_table_box.setMaximumHeight(250)
+        self.texture_table_box.setMinimumHeight(TABLE_MIN_HEIGHT)
+        self.texture_table_box.setMaximumHeight(TABLE_MAX_HEIGHT)
 
         # Empêche la modification des cellules du tableau (nom de texture files)
         # pour ne pas briser les paths
@@ -177,7 +181,7 @@ class TextureImporterMaterialCreator(QWidget):
         # QComboxBox et QLabel qui affiche les mat existants
         self.existing_material_box_label = QLabel("Select Existing Material")
         self.existing_material_box = NoScrollComboBox()
-        self.existing_material_box.setFixedHeight(self.height_value)
+        self.existing_material_box.setFixedHeight(FIELD_HEIGHT)
 
         # Hidden au départ
         self.existing_material_box.setVisible(False)
@@ -199,14 +203,14 @@ class TextureImporterMaterialCreator(QWidget):
 
         # QComboBox qui affiche les material Type
         self.material_type_box = NoScrollComboBox()
-        self.material_type_box.setFixedHeight(self.height_value)
+        self.material_type_box.setFixedHeight(FIELD_HEIGHT)
 
         # Ajoute la liste des materials qu'on peut créer (dict material_types)
-        self.material_type_box.addItems(material_creator.material_types.keys())
+        self.material_type_box.addItems(material_creator.MATERIAL_TYPES.keys())
 
         # QLineEdit du nom du material 
         self.material_name_field = QLineEdit()
-        self.material_name_field.setFixedHeight(self.height_value)
+        self.material_name_field.setFixedHeight(FIELD_HEIGHT)
 
         # Ajoute les widgets dans le layout du material mode
         self.add_widgets_to_layout(
@@ -378,7 +382,7 @@ class TextureImporterMaterialCreator(QWidget):
             # Création du bouton x pour retirer des textres
             remove_texture_button = QPushButton("x")
             remove_texture_button.setObjectName("removeTextureButton")
-            remove_texture_button.setMinimumWidth(26)
+            remove_texture_button.setMinimumWidth(REMOVE_BUTTON_MIN_WIDTH)
 
             # Call la fonction pour remove
             remove_texture_button.clicked.connect(
@@ -472,7 +476,7 @@ class TextureImporterMaterialCreator(QWidget):
 
             # On ajoute les types de texture map disponible dans le texture_type_box 
             texture_type_box.addItems(
-                ["Unknown"] + list(texture_importer.texture_types.keys())
+                ["Unknown"] + list(texture_importer.TEXTURE_TYPES.keys())
             )
 
             # Détecte le texture type de la texture sélectionné
@@ -694,7 +698,7 @@ class TextureImporterMaterialCreator(QWidget):
                 self.material_name_field.setText(material_name)
 
                 # Affiche son type
-                for display_name, maya_material_type in material_creator.material_types.items():
+                for display_name, maya_material_type in material_creator.MATERIAL_TYPES.items():
                     if maya_material_type == material_type:
                         self.material_type_box.setCurrentText(display_name)
                         break
@@ -885,7 +889,7 @@ class TextureImporterMaterialCreator(QWidget):
         # On récupère les ou la packed maps sélectionnées
         packed_maps = []
         for texture_type in texture_types :
-            if texture_type in material_creator.packed_map_channels:
+            if texture_type in material_creator.PACKED_MAP_CHANNELS:
                 packed_maps.append(texture_type)
 
         # Envoyer un message si plusieurs packed maps sont sélectionnées
@@ -895,7 +899,7 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Vérifie si ya des conflits entre les packed maps et les textures individuelles
         for packed_map in packed_maps:
-            for channel_texture_type in material_creator.packed_map_channels[packed_map]:
+            for channel_texture_type in material_creator.PACKED_MAP_CHANNELS[packed_map]:
                 if channel_texture_type in texture_types:
                     self.create_message("packed_map_conflict")
                     return False
@@ -907,12 +911,12 @@ class TextureImporterMaterialCreator(QWidget):
         
         # Vérification de la comptabilité des textures avec le material
         if node_type is not None:
-            attributes = material_creator.material_attributes.get(node_type, {})
+            attributes = material_creator.MATERIAL_ATTRIBUTES.get(node_type, {})
 
             for texture_type in texture_types:
                 if (
                     texture_type in ["Unknown", "Ambient Occlusion", "Height"]
-                    or texture_type in material_creator.packed_map_channels
+                    or texture_type in material_creator.PACKED_MAP_CHANNELS
                 ):
                     continue
 
@@ -938,7 +942,7 @@ class TextureImporterMaterialCreator(QWidget):
         material_name, material_type = material_infos
 
         # Utilise la fonction pour vérifier les possibles conflits
-        node_type = material_creator.material_types[material_type]
+        node_type = material_creator.MATERIAL_TYPES[material_type]
         if not self.validate_texture_types(texture_infos, node_type):
             return
 

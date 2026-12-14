@@ -16,7 +16,7 @@ def detect_texture_type(file_name):
     # Pour éviter les erreur avec les nommenclatures qui ont des _ 
     # et qui peuvent contenir des noms utilisé par d'autre texture
     # On fait une détection en premier juste pour eux
-    for texture_type, keynames in texture_types.items():
+    for texture_type, keynames in TEXTURE_TYPES.items():
         for keyname in keynames:
             # Pour les nommenclature avec un _
             if "_" in keyname:
@@ -24,7 +24,7 @@ def detect_texture_type(file_name):
                     return texture_type
 
     # Détecte le type de texture map selon le nom et le dict
-    for texture_type, keynames in texture_types.items():
+    for texture_type, keynames in TEXTURE_TYPES.items():
         for keyname in keynames:
 
             # Pour UE
@@ -161,8 +161,8 @@ def connect_place2d_texture_node(place2d_node, file_node):
     )
 
 
-# Dictionnaire des types de textures possibles et convention unreal
-texture_types = {
+# CONSTANTE DICTIONNAIRE des types de textures possibles et convention unreal
+TEXTURE_TYPES = {
     "Base Color" : [
         "basecolor", "base_color", "albedo", "diffuse",
         "color", "diff", "dif", "col", "d"

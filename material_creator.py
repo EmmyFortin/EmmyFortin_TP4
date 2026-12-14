@@ -9,7 +9,7 @@ def get_existing_materials():
     compatible_materials = []
 
     for material in materials:
-        if get_material_type(material) in material_types.values():
+        if get_material_type(material) in MATERIAL_TYPES.values():
             compatible_materials.append(material)
 
     # Vérifie le type de matériaux et s'il est compatible
@@ -63,7 +63,7 @@ def get_material_textures(material, include_file_nodes=False):
 
     # Récupère le type du mat et les attributs comptabiles
     node_type = get_material_type(material)
-    attributes = material_attributes.get(node_type, {})
+    attributes = MATERIAL_ATTRIBUTES.get(node_type, {})
 
     texture_infos = []
 
@@ -174,7 +174,7 @@ def get_material_textures(material, include_file_nodes=False):
     for (file_node, file_path), texture_types in grouped_textures.items():
 
         # Vérifie les types correspondant a une packed map
-        for packed_type, channels in packed_map_channels.items():
+        for packed_type, channels in PACKED_MAP_CHANNELS.items():
 
             if set(texture_types) == set(channels):
 
@@ -211,13 +211,13 @@ def disconnect_texture(material, file_path, texture_type):
 
     # Récupère le type du mat et ses attributs
     node_type = get_material_type(material)
-    attributes = material_attributes.get(node_type, {})
+    attributes = MATERIAL_ATTRIBUTES.get(node_type, {})
 
     # Pour mes packed maps
-    if texture_type in packed_map_channels:
+    if texture_type in PACKED_MAP_CHANNELS:
 
         # Récupère les texutre type dans les packed maps
-        channels = packed_map_channels[texture_type]
+        channels = PACKED_MAP_CHANNELS[texture_type]
 
         # Parcourt chaque type et les deco 
         for channel_texture_type in channels:
@@ -384,7 +384,7 @@ def create_material(material_name, material_type):
     """Crée un nouveau matériau dans Maya"""
 
     # Récupère le type du material (future node de material type) via le dictionnaire material_types
-    node_type = material_types[material_type]
+    node_type = MATERIAL_TYPES[material_type]
     # Création du matériau 
     material = cmds.shadingNode(
         node_type,
@@ -423,7 +423,7 @@ def connect_normal_map(material, file_node, node_type):
     """Crée et connecte la normal map au material."""
 
     # Récupère le type de node intermédiaire 
-    normal_node_type = normal_map_nodes.get(node_type)
+    normal_node_type = NORMAL_MAP_NODES.get(node_type)
 
     # Vérifie si le mat est compatible avec le node type 
     if not normal_node_type:
@@ -584,10 +584,10 @@ def connect_packed_map(material, file_node, texture_type, node_type):
     """Connection des maps packées selon leur différents channel."""
 
     # Récupère les channels des maps packed
-    channels = packed_map_channels[texture_type]
+    channels = PACKED_MAP_CHANNELS[texture_type]
 
     # Récupère les attributs du mat
-    attributes = material_attributes.get(node_type, {})
+    attributes = MATERIAL_ATTRIBUTES.get(node_type, {})
 
     # Parcourt les types de textures et leurs channels
     for channel_texture_type, output in channels.items():
@@ -620,7 +620,7 @@ def connect_ambient_occlusion_map(material, file_node, node_type, output="outCol
     """Combine l'Ambient Occlusion avec la Base Color via un node intermédaire multiplyDivide."""
 
     # Récupère l'attribut de Base Color du mat
-    attribute = material_attributes[node_type]["Base Color"]
+    attribute = MATERIAL_ATTRIBUTES[node_type]["Base Color"]
 
     # Récupère la connexion actuelle de la base color
     base_color_connection = cmds.listConnections(
@@ -734,14 +734,14 @@ def connect_textures(material, file_nodes):
     node_type = get_material_type(material)
 
     # Récupère les attributs compatibles avec le matériau
-    attributes = material_attributes.get(node_type, {})
+    attributes = MATERIAL_ATTRIBUTES.get(node_type, {})
 
     # Fait en sorte que l'ambient occlusion et les maps packed soient en dernière place dans la liste 
     # car elles doivent être traitées en dernier pour pas faire de conflit avec la base color
     file_nodes = sorted(
         file_nodes, 
         key=lambda texture: texture[1] == "Ambient Occlusion"
-        or texture[1] in packed_map_channels
+        or texture[1] in PACKED_MAP_CHANNELS
     )
 
     # Parcourt les files nodes et leurs type de texture
@@ -784,7 +784,7 @@ def connect_textures(material, file_nodes):
             continue
 
         # Gestion des Packed Maps
-        if texture_type in packed_map_channels:
+        if texture_type in PACKED_MAP_CHANNELS:
             connect_packed_map(material, file_node, texture_type, node_type)
             continue
 
@@ -844,8 +844,8 @@ def connect_textures(material, file_nodes):
                     cmds.setAttr(f"{material}.emissionLuminance", 1000)
 
 
-# Dict pour les maps packed
-packed_map_channels = {
+# CONSTANTE DICT pour les maps packed
+PACKED_MAP_CHANNELS = {
     "ARM / ORM" : {
         "Ambient Occlusion" : "outColorR",
         "Roughness" : "outColorG",
@@ -859,26 +859,26 @@ packed_map_channels = {
     },
 
 }
-# Dict pour les types de normal map
-normal_map_nodes = {
+# CONSTANTE DICT pour les types de normal map
+NORMAL_MAP_NODES = {
     "aiStandardSurface": "aiNormalMap",
     "standardSurface": "bump2d",
     "openPBRSurface" :"bump2d",
     "lambert": "bump2d",
 }
 
-# Dict des types de matériaux qu'on peut créer
-material_types = {
+# CONSTANTE DICT des types de matériaux qu'on peut créer
+MATERIAL_TYPES = {
     "Arnold Standard Surface" : "aiStandardSurface",
     "Standard Surface" : "standardSurface",
     "OpenPBR Surface" : "openPBRSurface",
     "Lambert" : "lambert",
 }
 
-# Dict des attributes de aiStandardSurface et standardSurface
+# CONSTANTE DICT des attributes de aiStandardSurface et standardSurface
 # exactement les même attributs donc dict en commun
 
-standard_surface_attributes = {
+STANDARD_SURFACE_ATTRIBUTES = {
     "Base Color" : "baseColor",
     "Roughness": "specularRoughness",
     "Metallic" : "metalness",
@@ -892,15 +892,15 @@ standard_surface_attributes = {
     "Glossiness" : "specularRoughness"
 }
 
-# Dict des attributs (de destinations) des différents types de materials.
+# CONSTANTE DICT des attributs (de destinations) des différents types de materials.
 # Utilisé pour les connexions directes et la vérification
 # des connexions existantes
 # Les maps nécessitant des nodes intermédiaires sont
 # traitées séparément dans leurs fonctions respectives.
 
-material_attributes = {
-    "aiStandardSurface": standard_surface_attributes,
-    "standardSurface": standard_surface_attributes,
+MATERIAL_ATTRIBUTES = {
+    "aiStandardSurface": STANDARD_SURFACE_ATTRIBUTES,
+    "standardSurface": STANDARD_SURFACE_ATTRIBUTES,
 
     "openPBRSurface": {
         "Base Color" : "baseColor",
