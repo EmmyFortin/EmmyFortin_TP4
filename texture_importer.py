@@ -53,6 +53,7 @@ def configure_file_node(file_node, texture_type):
 
 def create_file_nodes(texture_infos):
     """Crée un File node pour chaque texture sélectionée."""
+    print("File Node créé :", texture_infos)
 
     # Liste des nodes textures file ajouté
     file_nodes = []
@@ -72,6 +73,7 @@ def create_file_nodes(texture_infos):
             asTexture=True,
             name=file_name
         )
+        
 
         # Création du Place2DTexture le truc qui se met qunad on importe une texture manuellement dans Maya
         place2d_node = cmds.shadingNode(
@@ -89,7 +91,7 @@ def create_file_nodes(texture_infos):
 
         # Configure les paramètres du file node
         configure_file_node(file_node, texture_type)
-        
+
         # Ajoute les file nodes crées dans la liste
         file_nodes.append((file_node, texture_type))
 
