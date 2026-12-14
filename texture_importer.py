@@ -11,11 +11,22 @@ def detect_texture_type(file_name):
     # Sépare différentes partie du nom pour avoir une détection plus fiable (utilisation de re )
     # on enleve les caractère spéciaux pour garder uniquement les parties du nom
     name_parts = re.split(r"[_\-\s]+", file_name)
+    combined_name_parts = f"_{'_'.join(name_parts)}_"
+
+    # Pour éviter les erreur avec les nommenclatures qui ont des _ 
+    # et qui peuvent contenir des noms utilisé par d'autre texture
+    # On fait une détection en premier juste pour eux
+    for texture_type, keynames in texture_types.items():
+        for keyname in keynames:
+            # Pour les nommenclature avec un _
+            if "_" in keyname:
+                if f"_{keyname}_" in combined_name_parts:
+                    return texture_type
 
     # Détecte le type de texture map selon le nom et le dict
     for texture_type, keynames in texture_types.items():
-        # vérifie dans tout les keynames du dict car un type a plusieurs keyname
         for keyname in keynames:
+
             # Pour UE
             if len(keyname) == 1:
                 # On vérifie si le keyname est à la fin
@@ -79,7 +90,6 @@ def create_file_nodes(texture_infos):
             name=file_name
         )
         
-
         # Création du Place2DTexture le truc qui se met qunad on importe une texture manuellement dans Maya
         place2d_node = cmds.shadingNode(
             "place2dTexture",
@@ -199,12 +209,12 @@ texture_types = {
 
     "Specular Level" : [
         "specularlevel", "spec_level", "speclevel",
-        "sepecular_level"
+        "specular_level"
     ],
 
     "Specular" : [
         "specular", "spec", "speccolor",
-        "sepecular_color", "specularcolor", "s"
+        "specular_color", "specularcolor", "s"
     ],
 
     "Glossiness" : [

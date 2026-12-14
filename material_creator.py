@@ -485,10 +485,7 @@ def get_shading_group(material):
     """Récupère ou créer le Shading Group du material."""
 
     # Retourne la liste de tout les attributs/ objets du type spécifié qui sont connecté à l'objet visé (material)
-    shading_groups = cmds.listConnections(
-        material,
-        type="shadingEngine"
-    )
+    shading_groups = is_existing_shading_groups(material)
 
     # Si un shading group existe déjà
     if shading_groups:
@@ -834,7 +831,8 @@ def connect_textures(material, file_nodes):
     # car elles doivent être traitées en dernier pour pas faire de conflit avec la base color
     file_nodes = sorted(
         file_nodes, 
-        key=lambda texture: texture[1] in ["Ambient Occlusion", "ARM / ORM", "ORD"]
+        key=lambda texture: texture[1] == "Ambient Occlusion"
+        or texture[1] in packed_map_channels
     )
 
     # Parcourt les files nodes et leurs type de texture
@@ -887,8 +885,6 @@ def connect_textures(material, file_nodes):
 
         # Gestion de la base color si ya déjà une AO
         if texture_type == "Base Color":
-
-            attribute = attributes.get("Base Color")
 
             # Récupère le node connecté a base color
             connections = cmds.listConnections(
@@ -971,6 +967,23 @@ material_types = {
     "Lambert" : "lambert",
 }
 
+# Dict des attributes de aiStandardSurface et standardSurface
+# exactement les même attributs donc dict en commun
+
+standard_surface_attributes = {
+    "Base Color" : "baseColor",
+    "Roughness": "specularRoughness",
+    "Metallic" : "metalness",
+    "Emissive": "emissionColor",
+    "Opacity": "opacity",
+    "Specular": "specularColor",
+    "Specular Level" : "specular",
+    # Pour vérifier si plusieurs même textures sélectionnées en meme temps
+    "Normal" : "normalCamera",
+    "Transparency": "opacity",
+    "Glossiness" : "specularRoughness"
+}
+
 # Dict des attributs (de destinations) des différents types de materials.
 # Utilisé pour les connexions directes et la vérification
 # des connexions existantes
@@ -978,33 +991,8 @@ material_types = {
 # traitées séparément dans leurs fonctions respectives.
 
 material_attributes = {
-    "aiStandardSurface": {
-        "Base Color" : "baseColor",
-        "Roughness": "specularRoughness",
-        "Metallic" : "metalness",
-        "Emissive": "emissionColor",
-        "Opacity": "opacity",
-        "Specular": "specularColor",
-        "Specular Level" : "specular",
-        # Pour vérifier si plusieurs même textures sélectionnées en meme temps
-        "Normal" : "normalCamera",
-        "Transparency": "opacity",
-        "Glossiness" : "specularRoughness"
-    },
-
-    "standardSurface": {
-        "Base Color" : "baseColor",
-        "Roughness": "specularRoughness",
-        "Metallic" : "metalness",
-        "Emissive": "emissionColor",
-        "Opacity": "opacity",
-        "Specular": "specularColor",
-        "Specular Level" : "specular",
-        # Pour vérifier si plusieurs même textures sélectionnées en meme temps
-        "Normal" : "normalCamera",
-        "Transparency": "opacity",
-        "Glossiness" : "specularRoughness"
-    },
+    "aiStandardSurface": standard_surface_attributes,
+    "standardSurface": standard_surface_attributes,
 
     "openPBRSurface": {
         "Base Color" : "baseColor",
