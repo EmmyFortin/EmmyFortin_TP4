@@ -1,14 +1,18 @@
-import os 
+import os
 import sys
 import importlib
 
-# Ajoute le dossier des fichiers au path 
-absolute_file_path = os.path.abspath(__file__)
-absolute_folder_path = os.path.dirname(absolute_file_path)
-sys.path.append(absolute_folder_path)
+# Ajoute le dossier des fichiers au path
+# CONSTANTES
+ABSOLUTE_FILE_PATH = os.path.abspath(__file__)
+ABSOLUTE_FOLDER_PATH = os.path.dirname(ABSOLUTE_FILE_PATH)
+
+if ABSOLUTE_FOLDER_PATH not in sys.path:
+    sys.path.append(ABSOLUTE_FOLDER_PATH)
 
 # Fichier style
-style_path = os.path.join(absolute_folder_path, "style.qss")
+# CONSTANTE
+STYLE_PATH = os.path.join(ABSOLUTE_FOLDER_PATH, "style.qss")
 
 import ui
 import texture_importer
@@ -30,7 +34,7 @@ def main():
 
     material_tool_window = ui.TextureImporterMaterialCreator()
     
-    with open(style_path, "r", encoding="utf-8") as f:
+    with open(STYLE_PATH, "r", encoding="utf-8") as f:
         material_tool_window.setStyleSheet(f.read())
     material_tool_window.show()
 
