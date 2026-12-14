@@ -586,7 +586,7 @@ def connect_normal_map(material, file_node, node_type):
 def connect_opacity_map(material, file_node, attribute):
     """Fonction qui permet de connecter les maps d'Opacité / Transparency, en l'inversant avec un node intermédiaire."""
 
-    # Création du node pour inverser l'opacité
+    # Création du node reverse pour inverser l'opacité
     reverse_node = cmds.shadingNode(
         "reverse",
         asUtility=True,
@@ -594,31 +594,29 @@ def connect_opacity_map(material, file_node, attribute):
     )
 
     # Pour OpenPBR
+    # Définition des attributs
     if attribute == "geometryOpacity":
-        cmds.connectAttr(
-            f"{file_node}.outAlpha",
-            f"{reverse_node}.inputX"
-        )
-
-        cmds.connectAttr(
-            f"{reverse_node}.outputX",
-            f"{material}.{attribute}",
-            force=True
-        )
+        source = "outAlpha",
+        input_attribute = "inputX",
+        output = "outputX"
 
     else:
-        # Connecter la texture au reverse node
-        cmds.connectAttr(
-            f"{file_node}.outColor",
-            f"{reverse_node}.input"
-        )
+        source = "outColor"
+        input_attribute = "input"
+        output = "output"
 
-        # Connecter le reverse node au mat
-        cmds.connectAttr(
-            f"{reverse_node}.output",
-            f"{material}.{attribute}",
-            force=True
-        )
+    # Connecter la texture au reverse node
+    cmds.connectAttr(
+        f"{file_node}.{source}",
+        f"{reverse_node}.{input_attribute}"
+    )
+
+    # Connecter le reverse node au mat
+    cmds.connectAttr(
+        f"{reverse_node}.{output}",
+        f"{material}.{attribute}",
+        force=True
+    )
 
 def connect_displacement_map(material, file_node, output="outAlpha"):
     """Connecte la Height Map au Shading Group."""

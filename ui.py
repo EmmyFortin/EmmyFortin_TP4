@@ -979,10 +979,6 @@ class TextureImporterMaterialCreator(QWidget):
         if not self.validate_texture_types(texture_infos, node_type):
             return
 
-        if not create_new_material:
-            if material_creator.has_existing_connection(material_name, texture_infos):
-                if not self.create_message("replace_texture_confirmation"):
-                    return
         # CTRL Z
         cmds.undoInfo(openChunk=True)
 
