@@ -255,13 +255,15 @@ class TextureImporterMaterialCreator(QWidget):
         # Si des fichiers sont browser
         if files_to_browse:
 
+            edit_mode = self.radio_button_use_existing_material.isChecked()
+
             # Conserve uniquement les nouvelles textures valides
             new_file_paths = []
             new_texture_infos = []
             new_texture_types = []
             incompatible_textures = []
             
-            if self.radio_button_use_existing_material.isChecked():
+            if edit_mode:
                 material_name, node_type = self.get_material_name_and_type()
 
             for file_path in files_to_browse:
@@ -269,7 +271,7 @@ class TextureImporterMaterialCreator(QWidget):
                 if file_path not in self.texture_paths:
 
                     # Valider en mode Edit/Use Existing material
-                    if self.radio_button_use_existing_material.isChecked():
+                    if edit_mode:
                         texture_type= texture_importer.detect_texture_type(
                             os.path.basename(file_path)
                         )
@@ -294,7 +296,7 @@ class TextureImporterMaterialCreator(QWidget):
                 try:
 
                     # Gestion du remplacement de texture en LIVE UPDATE
-                    if self.radio_button_use_existing_material.isChecked():
+                    if edit_mode:
 
                         old_texture_infos = self.transmit_texture_infos()
                         textures_to_replace = []
@@ -328,14 +330,14 @@ class TextureImporterMaterialCreator(QWidget):
                     textures_are_valid = self.add_textures_in_table(new_file_paths)
 
                     # On remove les nouvelles textures si ya un conflit en mode Use Existing mat
-                    if self.radio_button_use_existing_material.isChecked():
+                    if edit_mode:
                         if not textures_are_valid:
                             for file_path in new_file_paths:
                                 self.remove_texture(file_path, live_update=False)
                             return
 
                     # LIVE UPDATE
-                    if self.radio_button_use_existing_material.isChecked():
+                    if edit_mode:
 
                         # Création des files nodes des nouvelles textures
                         file_nodes = texture_importer.create_file_nodes(new_texture_infos)
@@ -795,16 +797,6 @@ class TextureImporterMaterialCreator(QWidget):
                 "WARNING Unknown Texture",
                 f"Could not detect the texture type for : {unknown_texture_message}"
             ),
-            
-            "invalid_material":(
-                "WARNING Invalid Material",
-                "Please select a valid existing material."
-            ),
-
-            "no_changes":(
-                "No Changes Detected",
-                "Please, in order to modified an already exisiting material, select textures."
-            ),
 
             "roughness_glossiness_conflict":(
                 "Texture Conflict",
@@ -948,13 +940,8 @@ class TextureImporterMaterialCreator(QWidget):
         if material_infos is None:
             return
 
-        # Décomposer material infos (car est un tuple) pour avoir les 3 infos
-        material_name, material_type, create_new_material = material_infos
-
-        # si ya pas de changement fait au material qui existe déjà on affiche un message et on ne crée pas le mat
-        if not create_new_material and not texture_infos:
-            self.create_message("no_changes")
-            return
+        # Décomposer material infos (car est un tuple) pour avoir les 2 infos
+        material_name, material_type = material_infos
 
         # Utilise la fonction pour vérifier les possibles conflits
         node_type = material_creator.material_types[material_type]
