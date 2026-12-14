@@ -59,6 +59,16 @@ class TextureImporterMaterialCreator(QWidget):
         self.create_ui()
         self.adjustSize()
 
+        # Pour actualiser le UI lors des CTRL Z
+        self.undo_job = cmds.scriptJob(
+            event=["Undo", self.refresh_after_undo_redo]
+        )
+
+        # Pour actualiser le UI lors des CTRL Z
+        self.redo_job = cmds.scriptJob(
+            event=["Redo", self.refresh_after_undo_redo]
+        )
+
     def add_widgets_to_layout(self, layout, *widgets):
         """Ajoute plusieurs widgets à un meme layout."""
 
@@ -674,7 +684,7 @@ class TextureImporterMaterialCreator(QWidget):
             # Charge les textures du mat sélectionn.
             self.load_existing_material_textures(material_name)
 
-            if material_name:
+            if material_name and material_creator.existing_material_name(material_name):
                 # Récupere le type maya
                 material_type = material_creator.get_material_type(material_name)
 
@@ -993,8 +1003,38 @@ class TextureImporterMaterialCreator(QWidget):
 
         finally:
             cmds.undoInfo(closeChunk=True)
-            
+
         self.create_message("done")
+
+    def refresh_after_undo_redo(self):
+        """Actualise les textures après un Undo ou un Redo."""
+
+        if self.radio_button_use_existing_material.isChecked():
+
+            material_name = self.existing_material_box.currentText()
+
+            # Update la liste des material existant
+            self.update_existing_materials()
+
+            # Restore la sélection si le mat existe encore
+            if material_creator.existing_material_name(material_name):
+                self.existing_material_box.blockSignals(True)
+                self.existing_material_box.setCurrentText(material_name)
+                self.existing_material_box.blockSignals(False)
+
+
+            # Actualise les champs et le tableau UI
+            self.update_materials_fields(
+                self.existing_material_box.currentText()
+            )
+
+    def closeEvent(self, event):
+        """Supprime les scriptsJobs à la fermeture de l'outil."""
+
+        for job in [self.undo_job, self.redo_job]:
+            if cmds.scriptJob(exists=job):
+                cmds.scriptJob(kill=job)
+        super().closeEvent(event)
 
 
 
