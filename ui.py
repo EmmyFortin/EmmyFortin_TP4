@@ -759,40 +759,23 @@ class TextureImporterMaterialCreator(QWidget):
     def transmit_material_infos(self):
         """Récupère et transmet les informations du nouveau matériau."""
 
-        # Récupère le mode de création du mat
-        create_new_material_mode = self.radio_button_create_new_material.isChecked()
-
         # Récupère le type du mat
         material_type = self.material_type_box.currentText()
 
-        # CREATE NEW MATERIAL
-        if create_new_material_mode:
+        # Récupère le nom enter dans material name
+        material_name = self.material_name_field.text().strip()
 
-            # Récupère le nom enter dans material name
-            material_name = self.material_name_field.text().strip()
-
-            # Message si nom est vide
-            if not material_name:
-                self.create_message("name_warning")
-                return None
-
-            # Si le nom est déjà utilisé
-            if material_creator.existing_material_name(material_name):
-                self.create_message("name_already_used")
-                return None
-
-        # USE EXISTING MATERIAL
-        else: 
-
-            # Récupère le nom du material existant sélectionné dans le existing material box 
-            material_name = self.existing_material_box.currentText()
-
-            # Vérifie si le material existe encore dans Maya
-            if not material_name or not material_creator.existing_material_name(material_name):
-                self.create_message("invalid_material")
-                return None
-
-        return material_name, material_type, create_new_material_mode
+        # Message si nom est vide
+        if not material_name:
+            self.create_message("name_warning")
+            return None
+        
+        # Si le nom est déjà utilisé
+        if material_creator.existing_material_name(material_name):
+            self.create_message("name_already_used")
+            return None
+        
+        return material_name, material_type
 
     def create_message(self, message_type, unknown_texture_message = ""):
 
