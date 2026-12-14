@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QTableWidgetItem
 )
 from PySide6.QtCore import Qt
+from maya import cmds
 import texture_importer
 import material_creator
 import os
@@ -387,12 +388,18 @@ class TextureImporterMaterialCreator(QWidget):
             material_name = self.existing_material_box.currentText()
             texture_type = self.texture_table_box.cellWidget(row, 1).currentText()
 
-            # Appelle la fonction pour déconnecter les textures supprimées
-            material_creator.disconnect_texture(
-                material_name, 
-                file_path, 
-                texture_type
-            )
+            # CTRL Z
+            cmds.undoInfo(openChunk=True)
+            try:
+                # Appelle la fonction pour déconnecter les textures supprimées
+                material_creator.disconnect_texture(
+                    material_name, 
+                    file_path, 
+                    texture_type
+                )
+
+            finally:
+                cmds.undoInfo(closeChunk=True)
 
         # Supprime le chemin et le nom des listes
         self.texture_paths.pop(row)
