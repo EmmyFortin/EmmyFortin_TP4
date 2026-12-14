@@ -406,7 +406,7 @@ class TextureImporterMaterialCreator(QWidget):
                     file_path, 
                     texture_type
                 )
-                
+
             except Exception as error:
                 QMessageBox.warning(self, "Error", str(error))
 
@@ -558,33 +558,44 @@ class TextureImporterMaterialCreator(QWidget):
                 if texture not in old_texture_infos and texture[0] == modified_file_path:
                     textures_to_connect.append(texture)
 
-            # Déconnecte les textures dont le type a changé
-            for file_path, old_texture_type in textures_to_disconnect:
-                material_creator.disconnect_texture(
-                    material_name, 
-                    file_path,
-                    old_texture_type
-                )
+            # CTRL Z
+            cmds.undoInfo(openChunk=True)
+            try :
 
-            # Stock les file nodes avec leur nouveau type qu'il faut reconnecter
-            file_nodes_to_connect = []
-
-            for file_path, new_texture_type in textures_to_connect:
-                for file_node, existing_file_path, old_texture_type in existing_file_node_names:
-                    if file_path == existing_file_path:
-                        # Met à jour les paramètre du file node
-                        texture_importer.configure_file_node(file_node, new_texture_type)
-                        file_nodes_to_connect.append((file_node, new_texture_type))
-                        break
-
-                # Si aucun file node connecté n'a été trouvé
-                else:
-                    file_nodes_to_connect.extend(
-                        texture_importer.create_file_nodes([(file_path, new_texture_type)])
+                # Déconnecte les textures dont le type a changé
+                for file_path, old_texture_type in textures_to_disconnect:
+                    material_creator.disconnect_texture(
+                        material_name, 
+                        file_path,
+                        old_texture_type
                     )
 
-            # Reconnecte les textures selon leur nouveau type
-            material_creator.connect_textures(material_name, file_nodes_to_connect)
+                # Stock les file nodes avec leur nouveau type qu'il faut reconnecter
+                file_nodes_to_connect = []
+
+                for file_path, new_texture_type in textures_to_connect:
+                    for file_node, existing_file_path, old_texture_type in existing_file_node_names:
+                        if file_path == existing_file_path:
+                            # Met à jour les paramètre du file node
+                            texture_importer.configure_file_node(file_node, new_texture_type)
+                            file_nodes_to_connect.append((file_node, new_texture_type))
+                            break
+
+                    # Si aucun file node connecté n'a été trouvé
+                    else:
+                        file_nodes_to_connect.extend(
+                            texture_importer.create_file_nodes([(file_path, new_texture_type)])
+                        )
+
+                # Reconnecte les textures selon leur nouveau type
+                material_creator.connect_textures(material_name, file_nodes_to_connect)
+
+            except Exception as error :
+                QMessageBox.warning(self, "Error", str(error))
+
+            finally:
+                cmds.undoInfo(closeChunk=True)
+                
 
     def transmit_texture_infos(self):
         """Récupère et transmet les infos des textures."""
