@@ -973,15 +973,27 @@ class TextureImporterMaterialCreator(QWidget):
             if material_creator.has_existing_connection(material_name, texture_infos):
                 if not self.create_message("replace_texture_confirmation"):
                     return
+        # CTRL Z
+        cmds.undoInfo(openChunk=True)
+
+        try:
         
-        # Transmet les infos à texture_importer
-        file_nodes = texture_importer.create_file_nodes(texture_infos)
+            # Transmet les infos à texture_importer
+            file_nodes = texture_importer.create_file_nodes(texture_infos)
 
-        # Transmet les infos du ui à material_creator
-        material = material_creator.create_material(material_name, material_type, create_new_material)
+            # Transmet les infos du ui à material_creator
+            material = material_creator.create_material(material_name, material_type, create_new_material)
 
-        # Transmet les infos de textures_importer à material_creator
-        material_creator.connect_textures(material, file_nodes)
+            # Transmet les infos de textures_importer à material_creator
+            material_creator.connect_textures(material, file_nodes)
+
+        except Exception as error:
+            QMessageBox.warning(self, "Error", str(error))
+            return
+
+        finally:
+            cmds.undoInfo(closeChunk=True)
+            
         self.create_message("done")
 
 
