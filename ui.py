@@ -387,13 +387,6 @@ class TextureImporterMaterialCreator(QWidget):
             material_name = self.existing_material_box.currentText()
             texture_type = self.texture_table_box.cellWidget(row, 1).currentText()
 
-            # Récupère les file nodes avant de les déco
-            file_nodes = []
-
-            for file_node, path, map_type in material_creator.get_material_textures(material_name, True):
-                if path == file_path and map_type == texture_type:
-                    file_nodes.append(file_node)
-
             # Appelle la fonction pour déconnecter les textures supprimées
             material_creator.disconnect_texture(
                 material_name, 
@@ -545,25 +538,6 @@ class TextureImporterMaterialCreator(QWidget):
             for texture in new_texture_infos:
                 if texture not in old_texture_infos and texture[0] == modified_file_path:
                     textures_to_connect.append(texture)
-
-            # Vérification de compatibilité
-            # Récupére les attributs comptabiles avec le mat
-            # node_type = material_creator.get_material_type(material_name)
-            # attributes = material_creator.material_attributes.get(node_type, {})
-
-            # # Check la compatibilité avec le nouveau type
-            # for file_path, new_texture_type in textures_to_connect:
-
-            #     if new_texture_type in ["Unknown", "Ambient Occlusion", "Height"]:
-            #         continue
-
-            #     if new_texture_type in material_creator.packed_map_channels:
-            #         continue
-
-            #     if new_texture_type not in attributes:
-            #         self.create_message("incompatible_texture_type")
-            #         self.load_existing_material_textures(material_name)
-            #         return
 
             # Déconnecte les textures dont le type a changé
             for file_path, old_texture_type in textures_to_disconnect:

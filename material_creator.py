@@ -283,18 +283,6 @@ def is_same_texture(file_node, file_path):
     # Son chemin correspond au chemin de la texture sélectionnée ?
     return cmds.getAttr(f"{file_node}.fileTextureName") == file_path
 
-def delete_unused_file_node(file_nodes):
-    """Supprime les file nodes qu'on utilise plus car même si on les voient pas dans le graph, on les vois dans la scene maya."""
-    
-    for file_node in file_nodes:
-        connections =  cmds.listConnections(
-            file_node,
-            source=False,
-            destination=True
-        )
-        if not connections:
-            cmds.delete(file_node)
-
 
 def disconnect_texture(material, file_path, texture_type):
     """Pour le Live Update, déconnecte une texture du material selon son type."""
