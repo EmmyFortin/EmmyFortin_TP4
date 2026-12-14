@@ -358,9 +358,12 @@ class TextureImporterMaterialCreator(QWidget):
         # Empêche l'ajout d'une texture déjà sélectionné
         for file_path in file_paths:
 
+            # Stock le file name
+            file_name = os.path.basename(file_path)
+
             # Ajoute les chemins et les noms des nouvelles textures
             self.texture_paths.append(file_path)
-            self.texture_file_names.append(os.path.basename(file_path))
+            self.texture_file_names.append(file_name)
 
             # Ajoute une nouvelle rangée
             row = self.texture_table_box.rowCount()
@@ -368,7 +371,7 @@ class TextureImporterMaterialCreator(QWidget):
 
             # Affiche le nom de la texture
             self.texture_table_box.setItem(
-                row, 0, QTableWidgetItem(os.path.basename(file_path))
+                row, 0, QTableWidgetItem(file_name)
             )
 
             # Création du bouton x pour retirer des textres
@@ -441,9 +444,6 @@ class TextureImporterMaterialCreator(QWidget):
     def display_texture_types(self, texture_infos=None):
         """Détecte et affiche les types de textures sélectionnées."""
 
-        # Listes des textures déjà détectées
-        detected_texture_types = []
-
         # Pour chaque texture sélectionnée
         for row, file_name in enumerate(self.texture_file_names):
 
@@ -451,7 +451,6 @@ class TextureImporterMaterialCreator(QWidget):
             existing_combo_box = self.texture_table_box.cellWidget(row, 1)
 
             if existing_combo_box:
-                detected_texture_types.append(existing_combo_box.currentText())
                 continue
 
             # Récupère le type de texture détecté
@@ -758,7 +757,7 @@ class TextureImporterMaterialCreator(QWidget):
         self.existing_material_box.blockSignals(False)
 
     def transmit_material_infos(self):
-        """Récupère et transmet les infos des matériaux."""
+        """Récupère et transmet les informations du nouveau matériau."""
 
         # Récupère le mode de création du mat
         create_new_material_mode = self.radio_button_create_new_material.isChecked()
