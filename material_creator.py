@@ -380,24 +380,17 @@ def disconnect_texture(material, file_path, texture_type):
 
             
 def create_material(material_name, material_type, create_new_material):
-    """Crée un nouveau matériau ou utilise un material déjà existant dans Maya."""
+    """Crée un nouveau matériau dans Maya"""
 
-    # CREATE NEW MATERIAL
-    if create_new_material:
-        # Récupère le type du material (future node de material type) via le dictionnaire material_types
-        node_type = material_types[material_type]
+    # Récupère le type du material (future node de material type) via le dictionnaire material_types
+    node_type = material_types[material_type]
+    # Création du matériau 
+    material = cmds.shadingNode(
+        node_type,
+        asShader=True,
+        name=material_name
+    )
 
-        # Création du matériau 
-        material = cmds.shadingNode(
-            node_type,
-            asShader=True,
-            name=material_name
-        )
-
-    else: 
-        # Utilise le material existant
-        material = material_name
-        
     return material
 
 
