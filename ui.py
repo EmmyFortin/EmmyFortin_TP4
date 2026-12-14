@@ -280,55 +280,64 @@ class TextureImporterMaterialCreator(QWidget):
             # Vérification pour pas call la fonction si ya pas de nouvelles textures ajoutées
             if new_file_paths:
 
-                # Gestion du remplacement de texture en LIVE UPDATE
-                if self.radio_button_use_existing_material.isChecked():
+                cmds.undoInfo(openChunk=True)
+                try:
 
-                    old_texture_infos = self.transmit_texture_infos()
-                    textures_to_replace = []
-                    final_texture_infos = []
+                    # Gestion du remplacement de texture en LIVE UPDATE
+                    if self.radio_button_use_existing_material.isChecked():
 
-                    # material_name, node_type = self.get_material_name_and_type()
+                        old_texture_infos = self.transmit_texture_infos()
+                        textures_to_replace = []
+                        final_texture_infos = []
 
-                    # Sépare les texture a remplacer de celle a garder
-                    for texture in old_texture_infos:
-                        if texture[1] in new_texture_types and texture[1] != "Unknown":
-                            textures_to_replace.append(texture)
-                        else:
-                            final_texture_infos.append(texture)
+                        # material_name, node_type = self.get_material_name_and_type()
 
-                    # Ajoute les nouvelles textures
-                    final_texture_infos.extend(new_texture_infos)
+                        # Sépare les texture a remplacer de celle a garder
+                        for texture in old_texture_infos:
+                            if texture[1] in new_texture_types and texture[1] != "Unknown":
+                                textures_to_replace.append(texture)
+                            else:
+                                final_texture_infos.append(texture)
 
-                    # Check les conflits avant le remplacement
-                    if not self.validate_texture_types(final_texture_infos, node_type):
-                        return
+                        # Ajoute les nouvelles textures
+                        final_texture_infos.extend(new_texture_infos)
 
-                    # Message avec confirmation
-                    if textures_to_replace:
-                        if not self.create_message("replace_texture_confirmation"):
+                        # Check les conflits avant le remplacement
+                        if not self.validate_texture_types(final_texture_infos, node_type):
                             return
 
-                        # retirer les anciennes textures du table
-                        for file_path, texture_type in textures_to_replace:
-                            self.remove_texture(file_path)
+                        # Message avec confirmation
+                        if textures_to_replace:
+                            if not self.create_message("replace_texture_confirmation"):
+                                return
 
-                textures_are_valid = self.add_textures_in_table(new_file_paths)
+                            # retirer les anciennes textures du table
+                            for file_path, texture_type in textures_to_replace:
+                                self.remove_texture(file_path)
 
-                # On remove les nouvelles textures si ya un conflit en mode Use Existing mat
-                if self.radio_button_use_existing_material.isChecked():
-                    if not textures_are_valid:
-                        for file_path in new_file_paths:
-                            self.remove_texture(file_path, live_update=False)
-                        return
+                    textures_are_valid = self.add_textures_in_table(new_file_paths)
 
-                # LIVE UPDATE
-                if self.radio_button_use_existing_material.isChecked():
+                    # On remove les nouvelles textures si ya un conflit en mode Use Existing mat
+                    if self.radio_button_use_existing_material.isChecked():
+                        if not textures_are_valid:
+                            for file_path in new_file_paths:
+                                self.remove_texture(file_path, live_update=False)
+                            return
 
-                    # Création des files nodes des nouvelles textures
-                    file_nodes = texture_importer.create_file_nodes(new_texture_infos)
+                    # LIVE UPDATE
+                    if self.radio_button_use_existing_material.isChecked():
 
-                    # Connecte les textures au mat
-                    material_creator.connect_textures(material_name, file_nodes)
+                        # Création des files nodes des nouvelles textures
+                        file_nodes = texture_importer.create_file_nodes(new_texture_infos)
+
+                        # Connecte les textures au mat
+                        material_creator.connect_textures(material_name, file_nodes)
+
+                except Exception as error:
+                    QMessageBox.warning(self, "Error", str(error))
+
+                finally:
+                    cmds.undoInfo(closeChunk=True)
 
     def add_textures_in_table(self, file_paths, texture_infos=None):
         """Ajoute les textures dans le tableau de textures sélectionnées."""
@@ -397,6 +406,9 @@ class TextureImporterMaterialCreator(QWidget):
                     file_path, 
                     texture_type
                 )
+                
+            except Exception as error:
+                QMessageBox.warning(self, "Error", str(error))
 
             finally:
                 cmds.undoInfo(closeChunk=True)
