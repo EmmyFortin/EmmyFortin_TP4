@@ -25,6 +25,7 @@ def existing_material_name(material_name):
 
 def is_ambient_occlusion_node(node):
     """Vérifie si le node est un multiplyDivide pour l'ambient occlusion créé par l'outil."""
+
     return(
         cmds.nodeType(node) == "multiplyDivide"
         and cmds.attributeQuery(
@@ -37,6 +38,7 @@ def is_ambient_occlusion_node(node):
 def is_existing_shading_groups(material):
     """Récupère les Shading Groups existants du matérial."""
 
+    # Retourne la liste des connexions de tout les attributs du type spécifié
     return cmds.listConnections(
         material,
         source=False,
@@ -44,7 +46,6 @@ def is_existing_shading_groups(material):
         type="shadingEngine"
     ) or []
     
-
 def add_texture_info(texture_infos, file_node, texture_type):
     """Récupère le path de la texture et ajoute ses infos dans texture_infos."""
 
@@ -89,7 +90,7 @@ def get_material_textures(material, include_file_nodes=False):
                 detected_type = "Glossiness"
 
             # Gestion de opacity et Transparency
-            if texture_type == "Opacity":
+            elif texture_type == "Opacity":
                 is_reverse = cmds.nodeType(connected_node) == "reverse"
 
                 if node_type == "lambert":
@@ -379,7 +380,7 @@ def disconnect_texture(material, file_path, texture_type):
             )
 
             
-def create_material(material_name, material_type, create_new_material):
+def create_material(material_name, material_type):
     """Crée un nouveau matériau dans Maya"""
 
     # Récupère le type du material (future node de material type) via le dictionnaire material_types
@@ -393,11 +394,9 @@ def create_material(material_name, material_type, create_new_material):
 
     return material
 
-
 def get_shading_group(material):
     """Récupère ou créer le Shading Group du material."""
 
-    # Retourne la liste de tout les attributs/ objets du type spécifié qui sont connecté à l'objet visé (material)
     shading_groups = is_existing_shading_groups(material)
 
     # Si un shading group existe déjà
@@ -728,7 +727,6 @@ def connect_ambient_occlusion_map(material, file_node, node_type, output="outCol
             f"{material}.{attribute}"
         )
 
-
 def connect_textures(material, file_nodes):
     """Connecte les textures au matériau selon leur type."""
 
@@ -776,8 +774,8 @@ def connect_textures(material, file_nodes):
 
         # Gestion de la glossiness
         if texture_type == "Glossiness":
-            if node_type in ["aiStandardSurface", "standardSurface", "openPBRSurface"]:
-                connect_glossiness_map(material, file_node, "specularRoughness")
+            if texture_type in attributes:
+                connect_glossiness_map(material, file_node, attributes[texture_type])
             continue
 
         # Gestion des Ambient Occlusion Maps
@@ -789,7 +787,6 @@ def connect_textures(material, file_nodes):
         if texture_type in packed_map_channels:
             connect_packed_map(material, file_node, texture_type, node_type)
             continue
-
 
         # Récupère l'attribut qui correspond au type de textures (basecolor, metallic, roughness etc)
         attribute = attributes.get(texture_type)

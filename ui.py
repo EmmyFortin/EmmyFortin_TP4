@@ -988,7 +988,7 @@ class TextureImporterMaterialCreator(QWidget):
             file_nodes = texture_importer.create_file_nodes(texture_infos)
 
             # Transmet les infos du ui à material_creator
-            material = material_creator.create_material(material_name, material_type, create_new_material)
+            material = material_creator.create_material(material_name, material_type)
 
             # Transmet les infos de textures_importer à material_creator
             material_creator.connect_textures(material, file_nodes)
@@ -1021,7 +1021,6 @@ class TextureImporterMaterialCreator(QWidget):
                 self.existing_material_box.blockSignals(True)
                 self.existing_material_box.setCurrentText(material_name)
                 self.existing_material_box.blockSignals(False)
-
 
             # Actualise les champs et le tableau UI
             self.update_materials_fields(
