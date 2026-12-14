@@ -1,4 +1,5 @@
 from maya import cmds
+import re
 
 def get_existing_materials():
     """Fonction qui récupère les matériaux déjà existant dans le fichier Maya."""
@@ -525,6 +526,28 @@ def connect_normal_map(material, file_node, node_type):
         asUtility=True,
         name=f"{file_node}_NormalMap"
     )
+
+    # Pour savoir si utilise DirectX au lieu de DirectY
+    file_path = cmds.getAttr(f"{file_node}.fileTextureName")
+    file_name = file_path.split("/")[-1].lower()
+
+    # Liste de noms DX
+    directx_names = [
+        "dx", "directx", "normaldx", "normdx",
+        "nrmdx", "nordx", "normaldirectx"
+    ]
+
+    # Sépare les différentes parties du nom avec re
+    name_parts = re.split(r"[_\-\s.]+", file_name)
+
+    # Bool qui détermine si on doit flip green channel car dx
+    # False par défaut
+    flip_green = False
+
+    for name in directx_names:
+        if name in name_parts:
+            flip_green = True
+            break
 
     # ARNOLD NORMAL MAP
     if normal_node_type == "aiNormalMap":
