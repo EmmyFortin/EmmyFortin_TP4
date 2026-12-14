@@ -16,7 +16,13 @@ def detect_texture_type(file_name):
     for texture_type, keynames in texture_types.items():
         # vérifie dans tout les keynames du dict car un type a plusieurs keyname
         for keyname in keynames:
-            if keyname in name_parts:
+            # Pour UE
+            if len(keyname) == 1:
+                # On vérifie si le keyname est à la fin
+                if keyname == name_parts[-1]:
+                    return texture_type
+
+            elif keyname in name_parts:
                 return texture_type
             
     # Si aucun keyname correspond au nom du fichier on retourne unknown
