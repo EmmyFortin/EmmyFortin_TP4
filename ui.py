@@ -387,6 +387,13 @@ class TextureImporterMaterialCreator(QWidget):
             material_name = self.existing_material_box.currentText()
             texture_type = self.texture_table_box.cellWidget(row, 1).currentText()
 
+            # Récupère les file nodes avant de les déco
+            file_nodes = []
+
+            for file_node, path, map_type in material_creator.get_material_textures(material_name, True):
+                if path == file_path and map_type == texture_type:
+                    file_nodes.append(file_node)
+
             # Appelle la fonction pour déconnecter les textures supprimées
             material_creator.disconnect_texture(
                 material_name, 
@@ -480,7 +487,6 @@ class TextureImporterMaterialCreator(QWidget):
                     modified_file_path = file_path
                     break
 
-
             # Récupère ses connexions actuelles de ce mat pour pouvoir les changer
             existing_file_node_names = material_creator.get_material_textures(material_name, True)
 
@@ -501,8 +507,6 @@ class TextureImporterMaterialCreator(QWidget):
             new_texture_infos = self.transmit_texture_infos()
 
             # Vérifie si une autre texture utilise déjà le nouveau type
-   
-
             for file_path, existing_texture_type in new_texture_infos:
                 if file_path != modified_file_path and existing_texture_type == texture_type:
                     if texture_type != "Unknown":
@@ -541,7 +545,6 @@ class TextureImporterMaterialCreator(QWidget):
             for texture in new_texture_infos:
                 if texture not in old_texture_infos and texture[0] == modified_file_path:
                     textures_to_connect.append(texture)
-                    print("Textures à connecter :", textures_to_connect)
 
             # Vérification de compatibilité
             # Récupére les attributs comptabiles avec le mat
@@ -581,11 +584,11 @@ class TextureImporterMaterialCreator(QWidget):
                         file_nodes_to_connect.append((file_node, new_texture_type))
                         break
 
-                    # Si aucun file node connecté n'a été trouvé
-                    else:
-                        file_nodes_to_connect.extend(
-                            texture_importer.create_file_nodes([(file_path, new_texture_type)])
-                        )
+                # Si aucun file node connecté n'a été trouvé
+                else:
+                    file_nodes_to_connect.extend(
+                        texture_importer.create_file_nodes([(file_path, new_texture_type)])
+                    )
 
             # Reconnecte les textures selon leur nouveau type
             material_creator.connect_textures(material_name, file_nodes_to_connect)

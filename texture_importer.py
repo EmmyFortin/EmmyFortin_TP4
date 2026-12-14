@@ -53,7 +53,6 @@ def configure_file_node(file_node, texture_type):
 
 def create_file_nodes(texture_infos):
     """Crée un File node pour chaque texture sélectionée."""
-    print("File Node créé :", texture_infos)
 
     # Liste des nodes textures file ajouté
     file_nodes = []
