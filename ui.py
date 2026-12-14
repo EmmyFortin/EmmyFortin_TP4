@@ -261,7 +261,7 @@ class TextureImporterMaterialCreator(QWidget):
             new_file_paths = []
             new_texture_infos = []
             new_texture_types = []
-            incompatible_textures = []
+            incompatible_textures = False
             
             if edit_mode:
                 material_name, node_type = self.get_material_name_and_type()
@@ -277,7 +277,7 @@ class TextureImporterMaterialCreator(QWidget):
                         )
 
                         if not self.validate_texture_types([(file_path, texture_type)], node_type, False):
-                            incompatible_textures.append(os.path.basename(file_path))
+                            incompatible_textures = True
                             continue
 
                         new_texture_infos.append((file_path, texture_type))
