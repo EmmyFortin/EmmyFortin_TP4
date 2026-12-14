@@ -1,2 +1,2 @@
-# EmmyFortin_TP4
+# Texture Importer & Material Creator
 

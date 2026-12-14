@@ -16,8 +16,8 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 from maya import cmds
-import texture_importer
-import material_creator
+from . import texture_importer
+from . import material_creator
 import os
 
 import maya.OpenMayaUI as omui

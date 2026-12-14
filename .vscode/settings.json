@@ -1,6 +1,0 @@
-{
-    "python-envs.defaultEnvManager": "ms-python.python:system",
-    "python.analysis.extraPaths": [
-        "C:/Users/User/AppData/Local/Programs/Python/Python313/Lib/site-packages"
-    ]
-}
