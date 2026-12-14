@@ -1,6 +1,5 @@
 
 parfois on voit bien tout le nom des textures sélectionnées et parfois non. quand on en delete une qu'on voit son nom un autre qu'on voit pas son nom affiche soudainnement son nom
-
 dans create new mat quand j'ajoute un texture avec un type que j,ai déjà jai le message d'avertissement mais la texture est tout de m^^eme ajoutée faudrait géré ça autrement
 
 ao == une plaie
