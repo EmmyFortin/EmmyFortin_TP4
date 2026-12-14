@@ -430,6 +430,7 @@ class TextureImporterMaterialCreator(QWidget):
 
             except Exception as error:
                 QMessageBox.warning(self, "Error", str(error))
+                return
 
             finally:
                 cmds.undoInfo(closeChunk=True)
@@ -704,9 +705,6 @@ class TextureImporterMaterialCreator(QWidget):
             # Active les valeurs par défaut pour un nouveau mat
             self.material_name_field.clear()
             self.material_type_box.setCurrentIndex(0)
-
-            # Restauration des textures stockées dans new_material_textures infos
-            # quand on quitte le mode use existing mat
 
             self.clear_texture_table()
 
