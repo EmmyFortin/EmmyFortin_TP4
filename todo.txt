@@ -14,10 +14,14 @@ checker le devis
 .mod
 .readme
 
+https://help.autodesk.com/view/MAYAUL/2026/ENU/?guid=__CommandsPython_index_html
+https://help.autodesk.com/view/MAYAUL/2026/ENU/?guid=__Nodes_index_html
+https://help.autodesk.com/view/ARNOL/ENU/?guid=arnold_user_guide_ac_shading_html
+https://help.autodesk.com/view/MAYAUL/2025/ENU/?guid=arnold_for_maya_arnold_shaders_html
 
-
-
-
+https://help.autodesk.com/view/MAYAUL/2024/ENU/?guid=arnold_for_maya_shaders_utility_html
+https://help.autodesk.com/view/MAYAUL/2024/ENU/?guid=arnold_for_maya_surface_am_Standard_Surface_html
+https://help.autodesk.com/view/ARNOL/ENU/?guid=arnold_user_guide_ac_surface_shaders_ac_standard_surface_html
 
 Notes sur les textures de session 1 2 et 3
 Materials and Textures Notes

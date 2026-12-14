@@ -155,7 +155,10 @@ texture_types = {
 
     "Normal" : [
         "normal", "nrm", "normalgl",
-        "normaldx","nor"
+        "normaldx","nor", "normgl", 
+        "normdx", "normaldirectx", 
+        "normalopengl", "nordx", "norgl",
+        "nrmdx", "nrmgl"
     ],
 
     "Roughness" : [

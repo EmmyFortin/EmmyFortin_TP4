@@ -552,6 +552,9 @@ def connect_normal_map(material, file_node, node_type):
     # ARNOLD NORMAL MAP
     if normal_node_type == "aiNormalMap":
 
+        # Pour le flip green
+        cmds.setAttr(f"{normal_node}.invertY", flip_green)
+
         # Connecte la texture au node aiNormalMap
         cmds.connectAttr(
             f"{file_node}.outColor",
@@ -564,6 +567,9 @@ def connect_normal_map(material, file_node, node_type):
 
         # Configure le node en tangent space normals
         cmds.setAttr(f"{normal_node}.bumpInterp", 1)
+
+        # Pour flip green
+        cmds.setAttr(f"{normal_node}.aiFlipG", flip_green)
 
         cmds.connectAttr(
             f"{file_node}.outAlpha",
