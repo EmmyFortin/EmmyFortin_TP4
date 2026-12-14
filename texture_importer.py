@@ -145,12 +145,11 @@ def connect_place2d_texture_node(place2d_node, file_node):
     )
 
 
-# Dictionnaire des types de textures possibles
-# doit rajouter les préfixes pour convention UE
+# Dictionnaire des types de textures possibles et convention unreal
 texture_types = {
     "Base Color" : [
         "basecolor", "base_color", "albedo", "diffuse",
-        "color", "diff", "dif", "col"
+        "color", "diff", "dif", "col", "d"
     ],
 
     "Normal" : [
@@ -158,15 +157,16 @@ texture_types = {
         "normaldx","nor", "normgl", 
         "normdx", "normaldirectx", 
         "normalopengl", "nordx", "norgl",
-        "nrmdx", "nrmgl"
+        "nrmdx", "nrmgl", "n"
     ],
 
     "Roughness" : [
-        "roughness", "rough", "rgh"
+        "roughness", "rough", "rgh", "r"
     ],
 
     "Metallic" : [
-        "metallic", "metalness", "metal", "mtl"
+        "metallic", "metalness", "metal", 
+        "mtl", "m"
     ],
 
     "Ambient Occlusion" : [
@@ -175,11 +175,12 @@ texture_types = {
     ],
 
     "Height" : [
-        "height", "displacement", "disp", "heightmap"
+        "height", "displacement", "disp", 
+        "heightmap", "dp", "h"
     ],
 
     "Opacity" : [
-        "opacity", "alpha", "mask"
+        "opacity", "alpha", "mask", "o"
     ],
 
     "Transparency" : [
@@ -187,7 +188,7 @@ texture_types = {
     ],
 
     "Emissive" : [
-        "emissive", "emission", "emit"
+        "emissive", "emission", "emit", "e"
     ],
 
     "Specular Level" : [
@@ -197,7 +198,7 @@ texture_types = {
 
     "Specular" : [
         "specular", "spec", "speccolor",
-        "sepecular_color", "specularcolor"
+        "sepecular_color", "specularcolor", "s"
     ],
 
     "Glossiness" : [
