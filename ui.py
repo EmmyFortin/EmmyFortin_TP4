@@ -1006,6 +1006,10 @@ class TextureImporterMaterialCreator(QWidget):
 
         self.create_message("done")
 
+        # Pour reset l'interface apres la création du mat
+        self.new_material_texture_infos.clear()
+        self.update_materials_fields(False)
+
     def refresh_after_undo_redo(self):
         """Actualise les textures après un Undo ou un Redo."""
 
