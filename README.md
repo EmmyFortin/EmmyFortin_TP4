@@ -32,7 +32,7 @@ des textures dans l'hypershade de Maya.
 
 ### Mode : Create New Material
 
-Création d'un nouveau material :
+Création d'un nouveau materiau :
 
 1. Sélectionner le mode **Create New Material**.
 
@@ -46,6 +46,68 @@ Création d'un nouveau material :
 5. Entrer le nom que vous souhaiter donner au materiau.
 
 6. Cliquer sur le bouton **Create New Material**.
+
+
+### Mode : Edit Existing Material
+
+Modification d'un materiau existant :
+
+1. Sélectionner le mode **Edit Existing Material**.
+
+2. Sélectionner un matériau existant.
+
+3. Les textures déjà connectées dans le matériau sont automatiquement
+   affichées dans le tableau.
+
+4. Ajouter, retirer, remplacer ou modifier les textures et ou leur type.
+
+Les modifications sont appliquées directement au matériau
+dans Maya grâce au Live Update.
+
+
+## Matériaux Compatibles 
+
+- Arnold Standard Surface
+- Standard Surface
+- OpenPBR Surface
+- Lambert
+
+
+## Fonctionnalités 
+
+- Imporation de plusieurs textures simultanément.
+- Détection automatique des types de textures selon leur nom.
+- Prise en charge des conventions de nommage Unreal Engine.
+- Configuration automatique du Color Space et de l'Alpha is Luminance.
+- Création et connexion automatique des nodes.
+- Prise en charge des Packed Maps (ARM/ORM, ORD).
+- Combinaison de l'Ambient Occlusion avec la Base Color.
+- Conversion des Glossiness Maps en Roughness.
+- Inversion automatique du canal vert des Normal Maps DirectX.
+- Modification des matériaux en temps réel.
+- Support du CTRL+Z et du CTRL+Y. 
+- Validation des conflits et des textures incompatibles.
+
+## Notes
+
+- La compatibilité des types de textures varie selon le
+  matériau sélectionné.
+- L'inversion automatique du canal vert des Normal Maps
+  DirectX est prévue pour le rendu Arnold.
+- Les raccourcis CTRL+Z et CTRL+Y doivent être utilisés
+  lorsque Maya possède le focus.
+- Les nodes déconnectés sont conservés dans la scène.
+  Pour les supprimer, utiliser l'option **Edit > Delete Unused Nodes**
+  dans l'Hypershade.
+
+## Développement
+
+Développé par Emmy Fortin dans le cadre du cours
+**NAND403 - Création et conception d'application en 3D**,
+à l'automne 2026, du baccalauréat en création 3D pour le jeu vidéo,
+concentration arts techniques, au NAD-UQAC.
+
+
 
 
 
