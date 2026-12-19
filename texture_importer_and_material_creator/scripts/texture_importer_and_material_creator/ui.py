@@ -101,15 +101,34 @@ class TextureImporterMaterialCreator(QWidget):
         # Création du layout principal
         self.main_layout = QVBoxLayout(self)
 
-        # Création des 2 sections de l'outil
+        # Création des 3 sections de l'outil
+        self.material_mode_group_box = QGroupBox("Material Mode")
         self.texture_group_box = QGroupBox("Texture Importer")
         self.material_group_box = QGroupBox("Material Creator")
         
         # Création des layouts des group box
+        self.material_mode_layout = QVBoxLayout()
         self.texture_group_layout = QVBoxLayout()
         self.material_group_layout = QVBoxLayout()
 
+        # UI GROUP BOX MATERIAL MODE
+
+        # Création des QRadioButtons
+        self.radio_button_create_new_material = QRadioButton("Create New Material")
+        self.radio_button_use_existing_material = QRadioButton("Edit Existing Material")
+
+        # Actif par défaut
+        self.radio_button_create_new_material.setChecked(True)
+        self.add_widgets_to_layout(
+            self.material_mode_layout,
+
+            # Widgets
+            self.radio_button_create_new_material,
+            self.radio_button_use_existing_material,
+        )
+
         # Ajout des groups box dans les groups layout
+        self.material_mode_group_box.setLayout(self.material_mode_layout)
         self.texture_group_box.setLayout(self.texture_group_layout)
         self.material_group_box.setLayout(self.material_group_layout)
         
@@ -164,19 +183,7 @@ class TextureImporterMaterialCreator(QWidget):
             self.texture_table_box
         )
 
-
 ################################################### UI DU GROUP BOX MATERIAL ###############################################
-
-        # Label du du layout de choix de mat
-        # Trouver un meilleur label
-        self.material_mode_label = QLabel("Material Mode")
-
-        # Création des QRadioButtons
-        self.radio_button_create_new_material = QRadioButton("Create New Material")
-        self.radio_button_use_existing_material = QRadioButton("Edit Existing Material")
-
-        # Actif par défaut
-        self.radio_button_create_new_material.setChecked(True)
 
         # QComboxBox et QLabel qui affiche les mat existants
         self.existing_material_box_label = QLabel("Select Existing Material")
@@ -217,9 +224,6 @@ class TextureImporterMaterialCreator(QWidget):
             self.material_group_layout,
 
             # Widgets Material Mode
-            self.material_mode_label,
-            self.radio_button_create_new_material,
-            self.radio_button_use_existing_material,
             self.existing_material_box_label,
             self.existing_material_box,
 
@@ -241,6 +245,7 @@ class TextureImporterMaterialCreator(QWidget):
             self.main_layout,
 
             # Widgets
+            self.material_mode_group_box,
             self.texture_group_box,
             self.material_group_box,
             self.create_material_button
