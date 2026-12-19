@@ -44,8 +44,13 @@ def configure_file_node(file_node, texture_type):
 
     # GESTION COLOR SPACE
     # BaseColor et emissive = srgb le reste = raw
+    file_path = cmds.getAttr(f"{file_node}.fileTextureName")
+
     if texture_type in ["Base Color", "Emissive", "Specular"]:
-        color_space = "sRGB"
+        if file_path.lower().endswith(".exr"):
+            color_space = "scene-linear Rec.709-sRGB"
+        else:
+            color_space = "sRGB"
     else:
         color_space = "Raw"
 
