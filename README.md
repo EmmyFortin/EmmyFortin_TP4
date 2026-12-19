@@ -1,16 +1,16 @@
 # Texture Importer & Material Creator
 
 Module Maya développé en Python avec PySide6 permettant
-d'automatiser l'imporation de textures ainsi que la création
+d'automatiser l'importation de textures ainsi que la création
 et modification de matériaux dans Maya 2026.
 
-L'outil permet d'accéler la création de matériaux
-en automatisant la création, la configuration et la connexions
-des textures dans l'hypershade de Maya.
+L'outil permet d'accélérer la création de matériaux
+en automatisant la création, la configuration et la connexion
+des textures dans l'Hypershade de Maya.
 
 ## Installation
 
-1. Télécharger le module depuis la branch `main` du repository.
+1. Télécharger le module depuis la branche `main`du repository.
 
 2. Copier le fichier **`texture_importer_and_material_creator.mod`**
    et le dossier **`texture_importer_and_material_creator`**
@@ -25,32 +25,33 @@ des textures dans l'hypershade de Maya.
 4. Dans le shelf Maya, un onglet nommé **TextureImporterAndMaterialCreator**
    est présent.
 
-5. Cliquer sur l'icone de l'outil pour ouvrir l'interface.
+5. Cliquer sur l'icône de l'outil pour ouvrir l'interface.
 
 
 ## Utilisation
 
 ### Mode : Create New Material
 
-Création d'un nouveau materiau :
+Création d'un nouveau matériau :
 
 1. Sélectionner le mode **Create New Material**.
 
 2. Cliquer sur **Browse Textures** pour importer vos textures.
 
-3. Vérifier les types des textures importées et
-   modifier-les au besoin à l'aide de la spinbox qui affiche le type.
+3. Vérifiez les types des textures importées et
+   modifiez-les au besoin à l'aide des listes déroulantes
+   qui affiche le type de la texture.
 
-4. Sélectionner le type de materiau que vous souhaiter créer.
+4. Sélectionner le type de matériau que vous souhaitez créer.
 
-5. Entrer le nom que vous souhaiter donner au materiau.
+5. Entrer le nom que vous souhaitez donner au matériau.
 
-6. Cliquer sur le bouton **Create New Material**.
+6. Cliquer sur le bouton **Create Material**.
 
 
 ### Mode : Edit Existing Material
 
-Modification d'un materiau existant :
+Modification d'un matériau existant :
 
 1. Sélectionner le mode **Edit Existing Material**.
 
@@ -59,13 +60,13 @@ Modification d'un materiau existant :
 3. Les textures déjà connectées dans le matériau sont automatiquement
    affichées dans le tableau.
 
-4. Ajouter, retirer, remplacer ou modifier les textures et ou leur type.
+4. Ajouter, retirer, remplacer ou modifier les textures et/ou leur type.
 
 Les modifications sont appliquées directement au matériau
 dans Maya grâce au Live Update.
 
 
-## Matériaux Compatibles 
+## Matériaux compatibles 
 
 - Arnold Standard Surface
 - Standard Surface
@@ -75,7 +76,7 @@ dans Maya grâce au Live Update.
 
 ## Fonctionnalités 
 
-- Imporation de plusieurs textures simultanément.
+- Importation de plusieurs textures simultanément.
 - Détection automatique des types de textures selon leur nom.
 - Prise en charge des conventions de nommage Unreal Engine.
 - Configuration automatique du Color Space et de l'Alpha is Luminance.
@@ -104,9 +105,8 @@ dans Maya grâce au Live Update.
 
 Développé par Emmy Fortin dans le cadre du cours
 **NAND403 - Création et conception d'application en 3D**,
-à l'automne 2026, du baccalauréat en création 3D pour le jeu vidéo,
+à l'automne 2026, au baccalauréat en création 3D pour le jeu vidéo,
 concentration arts techniques, au NAD-UQAC.
-
 
 
 
