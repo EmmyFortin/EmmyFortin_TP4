@@ -93,6 +93,11 @@ class TextureImporterMaterialCreator(QWidget):
         """Récupère le nom et le type du matériau sélectionné."""
 
         material_name = self.existing_material_box.currentText()
+
+        if not material_creator.existing_material_name(material_name):
+            self.create_message("invalid_material")
+            return None, None
+        
         node_type = material_creator.get_material_type(material_name)
 
         return material_name, node_type
@@ -269,6 +274,10 @@ class TextureImporterMaterialCreator(QWidget):
 
             if edit_mode:
                 material_name, node_type = self.get_material_name_and_type()
+
+                if material_name in None:
+                    self.refresh_after_undo_redo()
+                    return
 
             for file_path in files_to_browse:
 
@@ -840,6 +849,10 @@ class TextureImporterMaterialCreator(QWidget):
                 "Incompatible Texture Type",
                 "This texture type is not compatible "
                 "with the selected material.",
+            ),
+            "invalid_material" : (
+                "Invalid Material",
+                "The selected material no longer exists."
             ),
         }
 
