@@ -275,7 +275,7 @@ class TextureImporterMaterialCreator(QWidget):
             if edit_mode:
                 material_name, node_type = self.get_material_name_and_type()
 
-                if material_name in None:
+                if material_name is None:
                     self.refresh_after_undo_redo()
                     return
 
