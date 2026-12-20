@@ -430,7 +430,11 @@ class TextureImporterMaterialCreator(QWidget):
         # LIVE UPDATE : déconnecte la texture du matériau existant
         if self.radio_button_use_existing_material.isChecked() and live_update:
 
-            material_name = self.existing_material_box.currentText()
+            material_name, node_type  = self.get_material_name_and_type()
+            if material_name is None:
+                self.refresh_after_undo_redo()
+                return
+            
             texture_type = self.texture_table_box.cellWidget(
                 row, 1
             ).currentText()
@@ -504,6 +508,10 @@ class TextureImporterMaterialCreator(QWidget):
         # Vérifie la comptabilité du matériau en mode Edit
         if self.radio_button_use_existing_material.isChecked():
             material_name, node_type = self.get_material_name_and_type()
+
+            if material_name is None:
+                return False
+            
             return self.validate_texture_types(texture_infos, node_type)
 
         return self.validate_texture_types(texture_infos)
@@ -516,6 +524,10 @@ class TextureImporterMaterialCreator(QWidget):
 
             # Identifie le matériau que je modifie
             material_name, node_type = self.get_material_name_and_type()
+
+            if material_name is None:
+                self.refresh_after_undo_redo()
+                return
 
             # Identifie le ComboBox modifié et la texture correspondante
             texture_type_box = self.sender()
