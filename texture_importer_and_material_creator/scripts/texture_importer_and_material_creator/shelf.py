@@ -1,14 +1,19 @@
 from maya import cmds
 from maya import mel
 
+
 def create_shelf():
-    """Création du shelf ou se trouvera l'outil."""
+    """Création du shelf où se trouvera l'outil."""
 
     shelf_name = "TextureImporterAndMaterialCreator"
     top_shelf = mel.eval("$tmp = $gShelfTopLevel")
 
     if cmds.shelfLayout(shelf_name, exists=True):
-        buttons = cmds.shelfLayout(shelf_name, query=True, childArray=True) or []
+        buttons = cmds.shelfLayout(
+            shelf_name,
+            query=True,
+            childArray=True
+        ) or []
         for button in buttons:
             cmds.deleteUI(button)
 
@@ -21,6 +26,10 @@ def create_shelf():
         annotation="Ouvrir Texture Importer & Material Creator",
         image1="timc.png",
         imageOverlayLabel="TIMC",
-        command="import texture_importer_and_material_creator.main; texture_importer_and_material_creator.main.show()",
-        sourceType="python"
+        command=(
+            "import texture_importer_and_material_creator.main;"
+            "texture_importer_and_material_creator.main.show()"
+        ),
+        sourceType="python",
     )
+    

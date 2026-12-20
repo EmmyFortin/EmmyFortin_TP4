@@ -1,3 +1,5 @@
+import os
+
 from PySide6.QtWidgets import (
     QWidget,
     QLineEdit,
@@ -12,18 +14,17 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QHeaderView,
     QTableWidget,
-    QTableWidgetItem
+    QTableWidgetItem,
 )
 from PySide6.QtCore import Qt
 from maya import cmds
-from . import texture_importer
-from . import material_creator
-import os
-
 import maya.OpenMayaUI as omui
 from shiboken6 import wrapInstance
 
-# CONSTANTES
+from . import texture_importer
+from . import material_creator
+
+# -------------------- CONSTANTES --------------------
 WINDOW_MIN_WIDTH = 450
 FIELD_HEIGHT = 40
 TABLE_MIN_HEIGHT = 150
@@ -31,18 +32,23 @@ TABLE_MAX_HEIGHT = 250
 BROWSE_BUTTON_MIN_HEIGHT = 80
 REMOVE_BUTTON_MIN_WIDTH = 26
 
+
 # Window Always On Top
 def maya_main_window():
-    """Récupère la fenêtre principale de Maya pour servir de parent à l'outil."""
+    """Récupère la fenêtre principale de Maya comme de parent."""
 
     pointer = omui.MQtUtil.mainWindow()
-    return wrapInstance(int(pointer),QWidget)
+    return wrapInstance(int(pointer), QWidget)
+
 
 class NoScrollComboBox(QComboBox):
-    """Empêche les changement de sélection la molette dans les QComboBox."""
+    """Empêche les changements de sélection
+    avec la molette dans les QComboBox.
+    """
 
     def wheelEvent(self, event):
         event.ignore()
+
 
 class TextureImporterMaterialCreator(QWidget):
 
@@ -66,7 +72,6 @@ class TextureImporterMaterialCreator(QWidget):
         self.undo_job = cmds.scriptJob(
             event=["Undo", self.refresh_after_undo_redo]
         )
-
         self.redo_job = cmds.scriptJob(
             event=["Redo", self.refresh_after_undo_redo]
         )
@@ -85,7 +90,7 @@ class TextureImporterMaterialCreator(QWidget):
         self.resize(self.width(), self.main_layout.minimumSize().height())
 
     def get_material_name_and_type(self):
-        """Récupère le nom et le type du matériau existant sélectionné."""
+        """Récupère le nom et le type du matériau sélectionné."""
 
         material_name = self.existing_material_box.currentText()
         node_type = material_creator.get_material_type(material_name)
@@ -102,7 +107,7 @@ class TextureImporterMaterialCreator(QWidget):
         self.material_mode_group_box = QGroupBox("Material Mode")
         self.texture_group_box = QGroupBox("Texture Importer")
         self.material_group_box = QGroupBox("Material Creator")
-        
+
         # Création des layouts des GroupBox
         self.material_mode_layout = QVBoxLayout()
         self.texture_group_layout = QVBoxLayout()
@@ -110,14 +115,17 @@ class TextureImporterMaterialCreator(QWidget):
 
         # -------------------- MATERIAL MODE --------------------
 
-        # Création des QRadioButtons et met Create New Material actif par défaut
-        self.radio_button_create_new_material = QRadioButton("Create New Material")
-        self.radio_button_use_existing_material = QRadioButton("Edit Existing Material")
+        # Crée les QRadioButtons et active Create New Material
+        self.radio_button_create_new_material = QRadioButton(
+            "Create New Material"
+        )
+        self.radio_button_use_existing_material = QRadioButton(
+            "Edit Existing Material"
+        )
         self.radio_button_create_new_material.setChecked(True)
 
         self.add_widgets_to_layout(
             self.material_mode_layout,
-
             # Widgets
             self.radio_button_create_new_material,
             self.radio_button_use_existing_material,
@@ -127,7 +135,7 @@ class TextureImporterMaterialCreator(QWidget):
         self.material_mode_group_box.setLayout(self.material_mode_layout)
         self.texture_group_box.setLayout(self.texture_group_layout)
         self.material_group_box.setLayout(self.material_group_layout)
-        
+
         # -------------------- TEXTURE IMPORTER --------------------
 
         # Bouton Browse Textures
@@ -138,23 +146,21 @@ class TextureImporterMaterialCreator(QWidget):
             self.style().standardIcon(QStyle.SP_DirOpenIcon)
         )
 
-        # Création du QTableWidget qui affichera les textures sélectionnées
+        # Crée le QTableWidget pour afficher les textures sélectionnées
         self.texture_table_box = QTableWidget(columnCount=3)
         self.texture_table_box.setMinimumHeight(TABLE_MIN_HEIGHT)
         self.texture_table_box.setMaximumHeight(TABLE_MAX_HEIGHT)
 
-        # Empêche la modification des cellules du tableau 
+        # Empêche la modification des cellules du tableau
         # afin de ne pas briser les chemins
         self.texture_table_box.setEditTriggers(QTableWidget.NoEditTriggers)
 
         # Définit les noms des colonnes
-        self.texture_table_box.setHorizontalHeaderLabels([
-            "Texture Name",
-            "Texture Map Type",
-            ""
-        ])
+        self.texture_table_box.setHorizontalHeaderLabels(
+            ["Texture Name", "Texture Map Type", ""]
+        )
 
-        # 2 colonnes qui prennent 50% de largeur chaque - la largeur du bouton x
+        # 2 colonnes de 50% de largeur - la largeur du bouton x
         self.texture_table_box.horizontalHeader().setSectionResizeMode(
             QHeaderView.Stretch
         )
@@ -164,19 +170,19 @@ class TextureImporterMaterialCreator(QWidget):
             2, QHeaderView.ResizeMode.ResizeToContents
         )
 
+        # QTableWidget invisible par défaut
         self.texture_table_box.setVisible(False)
 
-        # Appelle la fonction browse_textures
         self.browse_texture_button.clicked.connect(self.browse_textures)
 
-        # Ajoute les widgets dans le Layout Texture Group
+        # Ajoute les widgets dans le Texture Group Layout
         self.add_widgets_to_layout(
             self.texture_group_layout,
 
             # Widgets
             self.texture_files_label,
             self.browse_texture_button,
-            self.texture_table_box
+            self.texture_table_box,
         )
 
         # -------------------- MATERIAL CREATOR --------------------
@@ -186,20 +192,18 @@ class TextureImporterMaterialCreator(QWidget):
         self.existing_material_box = NoScrollComboBox()
         self.existing_material_box.setFixedHeight(FIELD_HEIGHT)
 
-        # Hidden au départ
+        # Caché par défaut
         self.existing_material_box.setVisible(False)
         self.existing_material_box_label.setVisible(False)
 
-        # Actualise les champs lors d'un changement de mode ou de matériau
+        # Actualise les champs (changement de mode ou de matériau)
         self.radio_button_use_existing_material.toggled.connect(
             self.update_materials_fields
         )
-
         self.existing_material_box.currentTextChanged.connect(
             self.update_materials_fields
         )
-        
-        # Layout
+
         self.material_type_label = QLabel("Material Type")
         self.material_name_label = QLabel("Material Name")
 
@@ -207,26 +211,24 @@ class TextureImporterMaterialCreator(QWidget):
         self.material_type_box = NoScrollComboBox()
         self.material_type_box.setFixedHeight(FIELD_HEIGHT)
 
-        # Ajoute la liste des materials qu'on peut créer (dict material_types)
+        # Ajoute la liste des matériaux qu'on peut créer
         self.material_type_box.addItems(material_creator.MATERIAL_TYPES.keys())
 
         # Champ du nom du matériau
         self.material_name_field = QLineEdit()
         self.material_name_field.setFixedHeight(FIELD_HEIGHT)
 
-        # Ajoute les widgets dans le Layout Material Group
+        # Ajoute les widgets dans le Material Group Layout
         self.add_widgets_to_layout(
             self.material_group_layout,
 
-            # Widgets Material Mode
+            # Widgets
             self.existing_material_box_label,
             self.existing_material_box,
-
-            # Material Type et Name
             self.material_type_label,
             self.material_type_box,
             self.material_name_label,
-            self.material_name_field
+            self.material_name_field,
         )
 
         # Création du bouton pour créer le matériau
@@ -236,24 +238,24 @@ class TextureImporterMaterialCreator(QWidget):
         )
 
         # -------------------- MAIN LAYOUT --------------------
+
         self.add_widgets_to_layout(
             self.main_layout,
-
             # Widgets
             self.material_mode_group_box,
             self.texture_group_box,
             self.material_group_box,
-            self.create_material_button
+            self.create_material_button,
         )
 
     def browse_textures(self):
-        """Ouvre l'explorateur pour sélectionner et ajouter des textures."""
+        """Ouvre l'explorateur pour ajouter des textures."""
 
         files_to_browse, _ = QFileDialog.getOpenFileNames(
             self,
             "Select Textures",
             "",
-            "Image Files (*.png *.jpg *.jpeg *.tif *.tiff *.tga *.exr)"
+            "Image Files (*.png *.jpg *.jpeg *.tif *.tiff *.tga *.exr)",
         )
 
         if files_to_browse:
@@ -264,7 +266,7 @@ class TextureImporterMaterialCreator(QWidget):
             new_texture_infos = []
             new_texture_types = []
             incompatible_textures = False
-            
+
             if edit_mode:
                 material_name, node_type = self.get_material_name_and_type()
 
@@ -273,13 +275,15 @@ class TextureImporterMaterialCreator(QWidget):
                 # Empêche l'ajout d'une texture déjà sélectionnée
                 if file_path not in self.texture_paths:
 
-                    # Valider la compatibilité des textures en mode Edit Existing material
+                    # Valide la compatibilité des textures en Edit mode
                     if edit_mode:
                         texture_type = texture_importer.detect_texture_type(
                             os.path.basename(file_path)
                         )
 
-                        if not self.validate_texture_types([(file_path, texture_type)], node_type, False):
+                        if not self.validate_texture_types(
+                            [(file_path, texture_type)], node_type, False
+                        ):
                             incompatible_textures = True
                             continue
 
@@ -288,7 +292,7 @@ class TextureImporterMaterialCreator(QWidget):
 
                     new_file_paths.append(file_path)
 
-            # Affiche un seul avertissement pour les textures incomptabiles
+            # Affiche un avertissement pour les textures incompatibles
             if incompatible_textures:
                 self.create_message("incompatible_texture_type")
 
@@ -298,16 +302,19 @@ class TextureImporterMaterialCreator(QWidget):
                 # CTRL+Z
                 cmds.undoInfo(openChunk=True)
                 try:
-                    # Gestion du remplacement des textures en LIVE UPDATE
+                    # Remplacement des textures en LIVE UPDATE
                     if edit_mode:
 
                         old_texture_infos = self.transmit_texture_infos()
                         textures_to_replace = []
                         final_texture_infos = []
 
-                        # Sépare les textures à remplacer de celles à garder
+                        # Sépare les textures à remplacer et à garder
                         for texture in old_texture_infos:
-                            if texture[1] in new_texture_types and texture[1] != "Unknown":
+                            if (
+                                texture[1] in new_texture_types
+                                and texture[1] != "Unknown"
+                            ):
                                 textures_to_replace.append(texture)
                             else:
                                 final_texture_infos.append(texture)
@@ -316,29 +323,41 @@ class TextureImporterMaterialCreator(QWidget):
                         final_texture_infos.extend(new_texture_infos)
 
                         # Vérifie les conflits avant le remplacement
-                        if not self.validate_texture_types(final_texture_infos, node_type):
+                        if not self.validate_texture_types(
+                            final_texture_infos, node_type
+                        ):
                             return
 
-                        # Message avec confirmation avant de remplacer les anciennes textures
+                        # Message de confirmation
                         if textures_to_replace:
-                            if not self.create_message("replace_texture_confirmation"):
+                            if not self.create_message(
+                                "replace_texture_confirmation"
+                            ):
                                 return
 
                             for file_path, texture_type in textures_to_replace:
                                 self.remove_texture(file_path)
 
-                    textures_are_valid = self.add_textures_in_table(new_file_paths)
+                    textures_are_valid = self.add_textures_in_table(
+                        new_file_paths
+                    )
 
                     if edit_mode:
-                        # Retire les nouvelles textures du tableau en cas de conflit
+                        # Retire les nouvelles textures si un conflit
                         if not textures_are_valid:
                             for file_path in new_file_paths:
-                                self.remove_texture(file_path, live_update=False)
+                                self.remove_texture(
+                                    file_path, live_update=False
+                                )
                             return
 
                         # LIVE UPDATE : Création et connexion des nouvelles textures
-                        file_nodes = texture_importer.create_file_nodes(new_texture_infos)
-                        material_creator.connect_textures(material_name, file_nodes)
+                        file_nodes = texture_importer.create_file_nodes(
+                            new_texture_infos
+                        )
+                        material_creator.connect_textures(
+                            material_name, file_nodes
+                        )
 
                 except Exception as error:
                     QMessageBox.warning(self, "Error", str(error))
@@ -347,7 +366,7 @@ class TextureImporterMaterialCreator(QWidget):
                     cmds.undoInfo(closeChunk=True)
 
     def add_textures_in_table(self, file_paths, texture_infos=None):
-        """Ajoute les textures dans le tableau de textures sélectionnées."""
+        """Ajoute les textures sélectionnées dans le tableau."""
 
         self.texture_table_box.setVisible(True)
         self.browse_texture_button.setText("Add Textures")
@@ -365,9 +384,7 @@ class TextureImporterMaterialCreator(QWidget):
             row = self.texture_table_box.rowCount()
             self.texture_table_box.insertRow(row)
 
-            self.texture_table_box.setItem(
-                row, 0, QTableWidgetItem(file_name)
-            )
+            self.texture_table_box.setItem(row, 0, QTableWidgetItem(file_name))
 
             # Création du bouton x pour retirer des textures
             remove_texture_button = QPushButton("x")
@@ -379,24 +396,22 @@ class TextureImporterMaterialCreator(QWidget):
                 lambda checked=False, path=file_path: self.remove_texture(path)
             )
 
-            self.texture_table_box.setCellWidget(
-                row, 2, remove_texture_button
-            )
+            self.texture_table_box.setCellWidget(row, 2, remove_texture_button)
 
         textures_are_valid = self.display_texture_types(texture_infos)
-        
+
         # Permet le layout responsive
         self.resize_window(self.texture_group_box)
 
         return textures_are_valid
-    
+
     def clear_texture_table(self):
         """Vide le QTableWidget et les listes de textures."""
 
         self.texture_paths.clear()
         self.texture_file_names.clear()
         self.texture_table_box.setRowCount(0)
-        
+
     def remove_texture(self, file_path, live_update=True):
         """Retire une texture du tableau et du matériau si besoin."""
 
@@ -407,16 +422,15 @@ class TextureImporterMaterialCreator(QWidget):
         if self.radio_button_use_existing_material.isChecked() and live_update:
 
             material_name = self.existing_material_box.currentText()
-            texture_type = self.texture_table_box.cellWidget(row, 1).currentText()
+            texture_type = self.texture_table_box.cellWidget(
+                row, 1
+            ).currentText()
 
             # CTRL+Z
             cmds.undoInfo(openChunk=True)
             try:
-                # Appelle la fonction pour déconnecter les textures supprimées
                 material_creator.disconnect_texture(
-                    material_name, 
-                    file_path, 
-                    texture_type
+                    material_name, file_path, texture_type
                 )
 
             except Exception as error:
@@ -443,13 +457,15 @@ class TextureImporterMaterialCreator(QWidget):
         # Pour chaque texture sélectionnée
         for row, file_name in enumerate(self.texture_file_names):
 
-            # Conserve les ComboxBox et les types déjà sélectionnés pour ne rien écraser
+            # Conserve les ComboxBox et les types
+            # déjà sélectionnés pour ne rien écraser
             existing_combo_box = self.texture_table_box.cellWidget(row, 1)
 
             if existing_combo_box:
                 continue
 
-            # Récupère le type de texture existant ou le détecte automatiquement
+            # Récupère le type de texture existant
+            # ou le détecte automatiquement
             if texture_infos is not None:
                 texture_type = texture_infos[row][1]
             else:
@@ -457,7 +473,7 @@ class TextureImporterMaterialCreator(QWidget):
 
             texture_type_box = NoScrollComboBox()
 
-            # Ajoute les types de textures disponibles dans le texture_type_box 
+            # Ajoute les types de textures disponibles dans le ComboBox
             texture_type_box.addItems(
                 ["Unknown"] + list(texture_importer.TEXTURE_TYPES.keys())
             )
@@ -467,17 +483,16 @@ class TextureImporterMaterialCreator(QWidget):
             # LIVE UPDATE : modification manuelle du type de texture
             texture_type_box.textActivated.connect(self.update_texture_type)
 
-            # Ajoute le QComboBox dans la deuxième colonne de la table
+            # Ajoute le QComboBox dans la deuxième colonne
             self.texture_table_box.setCellWidget(row, 1, texture_type_box)
 
-            # Si le type de texture détecté n'est pas connu (pas dans dict)
-            # On appelle create_message avec le type de message unknown texture
+            # Affiche un messgae si le type de texture est inconnu
             if texture_type == "Unknown":
                 self.create_message("unknown_texture", file_name)
 
         texture_infos = self.transmit_texture_infos()
 
-        # Vérifie aussi la comptabilité du matériau en mode Edit Existing Material
+        # Vérifie la comptabilité du matériau en mode Edit
         if self.radio_button_use_existing_material.isChecked():
             material_name, node_type = self.get_material_name_and_type()
             return self.validate_texture_types(texture_infos, node_type)
@@ -487,22 +502,27 @@ class TextureImporterMaterialCreator(QWidget):
     def update_texture_type(self, texture_type):
         """Met à jour le type de texture en Live Update."""
 
-        # Uniquement possible de faire cela en mode use/editing existing mat
+        # Live Update fonctionne uniquement en Edit Existing Material
         if self.radio_button_use_existing_material.isChecked():
 
-            # Besoin de connaître le matériau que je modifie
+            # Identifie le matériau que je modifie
             material_name, node_type = self.get_material_name_and_type()
 
-            # Identifie la ComboBox modifiée et la texture correspondante
+            # Identifie le ComboBox modifié et la texture correspondante
             texture_type_box = self.sender()
 
             for row, file_path in enumerate(self.texture_paths):
-                if self.texture_table_box.cellWidget(row, 1) == texture_type_box:
+                if (
+                    self.texture_table_box.cellWidget(row, 1)
+                    == texture_type_box
+                ):
                     modified_file_path = file_path
                     break
 
             # Récupère les textures actuellement connectées au matériau
-            existing_file_node_names = material_creator.get_material_textures(material_name, True)
+            existing_file_node_names = material_creator.get_material_textures(
+                material_name, True
+            )
 
             # Stocke seulement les chemins et les types de textures
             old_texture_infos = []
@@ -510,31 +530,37 @@ class TextureImporterMaterialCreator(QWidget):
             # Type par defaut si pas de connection
             previous_texture_type = "Unknown"
 
-            # Récupère les anciennes informations et le type précédent de la texture modifiée
-            for file_node, file_path, old_texture_type in existing_file_node_names:
+            # Récupère les anciennes informations de la texture modifiée
+            for (file_node, file_path, old_texture_type
+            ) in existing_file_node_names:
                 old_texture_infos.append((file_path, old_texture_type))
-            
+
                 if file_path == modified_file_path:
                     previous_texture_type = old_texture_type
 
-            # Récupère les informations actuelles du tableau 
+            # Récupère les informations actuelles du tableau
             new_texture_infos = self.transmit_texture_infos()
 
             # Vérifie si une autre texture utilise déjà le nouveau type
             for file_path, existing_texture_type in new_texture_infos:
                 if (
-                    file_path != modified_file_path 
+                    file_path != modified_file_path
                     and existing_texture_type == texture_type
                     and texture_type != "Unknown"
                 ):
                     if self.create_message("replace_texture_confirmation"):
-                        new_texture_infos.remove((file_path, existing_texture_type))
+                        new_texture_infos.remove(
+                            (file_path, existing_texture_type)
+                        )
 
-                        if self.validate_texture_types(new_texture_infos, node_type):
+                        if self.validate_texture_types(
+                            new_texture_infos, node_type
+                        ):
                             self.remove_texture(file_path, live_update=False)
                             break
 
-                    # Remet le type précédent si le remplacement est annulé ou pas valide
+                    # Remet le type précédent
+                    # si le remplacement est annulé ou non valide
                     texture_type_box.setCurrentText(previous_texture_type)
                     return
 
@@ -547,62 +573,77 @@ class TextureImporterMaterialCreator(QWidget):
             textures_to_disconnect = []
             textures_to_connect = []
 
-            # Compare les anciennes et les nouvelles informations pour identifer les modifications
+            # Compare les anciennes et les nouvelles informations
+            # pour identifer les modifications
             for texture in old_texture_infos:
                 if texture not in new_texture_infos:
                     textures_to_disconnect.append(texture)
 
             for texture in new_texture_infos:
-                if texture not in old_texture_infos and texture[0] == modified_file_path:
+                if (
+                    texture not in old_texture_infos
+                    and texture[0] == modified_file_path
+                ):
                     textures_to_connect.append(texture)
 
             # CTRL+Z
             cmds.undoInfo(openChunk=True)
-            try :
-
+            try:
                 # Déconnecte les textures dont le type a changé
                 for file_path, old_texture_type in textures_to_disconnect:
                     material_creator.disconnect_texture(
-                        material_name, 
-                        file_path,
-                        old_texture_type
+                        material_name, file_path, old_texture_type
                     )
 
-                # Stocke les file nodes avec leur nouveau type à connecter
+                # Stocke les file nodes avec leur nouveau type
                 file_nodes_to_connect = []
 
                 for file_path, new_texture_type in textures_to_connect:
-                    for file_node, existing_file_path, old_texture_type in existing_file_node_names:
+                    for (
+                        file_node,
+                        existing_file_path,
+                        old_texture_type,
+                    ) in existing_file_node_names:
                         if file_path == existing_file_path:
                             # Met à jour les paramètre du file node
-                            texture_importer.configure_file_node(file_node, new_texture_type)
-                            file_nodes_to_connect.append((file_node, new_texture_type))
+                            texture_importer.configure_file_node(
+                                file_node, new_texture_type
+                            )
+                            file_nodes_to_connect.append(
+                                (file_node, new_texture_type)
+                            )
                             break
 
-                    # Crée un file node si aucun node existant n'est trouvé
+                    # Si aucun node existant trouvé on crée un file node
                     else:
                         file_nodes_to_connect.extend(
-                            texture_importer.create_file_nodes([(file_path, new_texture_type)])
+                            texture_importer.create_file_nodes(
+                                [(file_path, new_texture_type)]
+                            )
                         )
 
                 # Reconnecte les textures selon leur nouveau type
-                material_creator.connect_textures(material_name, file_nodes_to_connect)
+                material_creator.connect_textures(
+                    material_name, file_nodes_to_connect
+                )
 
-            except Exception as error :
+            except Exception as error:
                 QMessageBox.warning(self, "Error", str(error))
 
             finally:
                 cmds.undoInfo(closeChunk=True)
 
     def transmit_texture_infos(self):
-        """Récupère les chemins et les types des textures sélectionnées."""
+        """Récupère les chemins et les types
+        des textures sélectionnées.
+        """
 
         # Stocke les infos des textures
         texture_infos = []
 
         # Récupère le type de texture sélectionné dans chaque ComboBox
         for row, file_path in enumerate(self.texture_paths):
-            texture_type_box = self.texture_table_box.cellWidget(row,1)
+            texture_type_box = self.texture_table_box.cellWidget(row, 1)
             texture_type = texture_type_box.currentText()
 
             texture_infos.append((file_path, texture_type))
@@ -634,16 +675,16 @@ class TextureImporterMaterialCreator(QWidget):
             self.resize_window(self.texture_group_box)
 
     def update_materials_fields(self, value):
-        """Met à jour les champs selon le mode de matériau sélectionné."""
+        """Met à jour les champs selon le mode choisi."""
 
         # Récupère l'état actuel du radio button
         checked = self.radio_button_use_existing_material.isChecked()
 
-        # Affiche la liste des matériaux existant en mode Edit Existing Material
+        # Affiche la liste des matériaux existant en mode Edit
         self.existing_material_box.setVisible(checked)
         self.existing_material_box_label.setVisible(checked)
 
-        # Désactive les champs de création en mode Edit Existing Material
+        # Désactive les champs de création en mode Edit
         self.material_name_field.setEnabled(not checked)
         self.material_type_box.setEnabled(not checked)
         self.create_material_button.setEnabled(not checked)
@@ -656,21 +697,29 @@ class TextureImporterMaterialCreator(QWidget):
 
                 # Stocke les textures du mode Create New Material
                 self.new_material_texture_infos = self.transmit_texture_infos()
-
                 self.update_existing_materials()
 
-            # Récupère le nom du matériau sélectionné et charge ses textures
+            # Récupère le nom et charge les textures
+            # du matériau sélectionné
             material_name = self.existing_material_box.currentText()
             self.load_existing_material_textures(material_name)
 
-            if material_name and material_creator.existing_material_name(material_name):
-                
-                # Récupere le type et affiche son nom
-                material_type = material_creator.get_material_type(material_name)
+            if (
+                material_name
+                and material_creator.existing_material_name(material_name)
+            ):
+
+                # Récupère le type et affiche son nom
+                material_type = material_creator.get_material_type(
+                    material_name
+                )
                 self.material_name_field.setText(material_name)
 
-                # Affiche le type du matériau correspondant dans la ComboBox
-                for display_name, maya_material_type in material_creator.MATERIAL_TYPES.items():
+                # Affiche le type du matériau dans le ComboBox
+                for (
+                    display_name,
+                    maya_material_type,
+                ) in material_creator.MATERIAL_TYPES.items():
                     if maya_material_type == material_type:
                         self.material_type_box.setCurrentText(display_name)
                         break
@@ -693,8 +742,7 @@ class TextureImporterMaterialCreator(QWidget):
             # Restaure les textures du mode Create New Material
             if file_paths:
                 self.add_textures_in_table(
-                    file_paths,
-                    self.new_material_texture_infos
+                    file_paths, self.new_material_texture_infos
                 )
 
             else:
@@ -735,67 +783,64 @@ class TextureImporterMaterialCreator(QWidget):
         if not material_name:
             self.create_message("name_warning")
             return None
-        
+
         # Si le nom est déjà utilisé
         if material_creator.existing_material_name(material_name):
             self.create_message("name_already_used")
             return None
-        
+
         return material_name, material_type
 
-    def create_message(self, message_type, unknown_texture_message = ""):
-        """Affiche un message d'avertissement, d'information ou de confirmation."""
+    def create_message(self, message_type, unknown_texture_message=""):
+        """Affiche un message d'avertissement,
+        d'information ou de confirmation.
+        """
 
         # Dictionnaire des messages d'avertissement
         warning_messages = {
-            "name_warning":(
-                "WARNING",
-                "Please add a name to your new material."
+            "name_warning": (
+                "WARNING", "Please add a name to your new material."
             ),
-
-            "name_already_used":(
+            "name_already_used": (
                 "WARNING",
-                "This material name is already used. Please chose another name."
+                "This material name is already used. "
+                "Please choose another name.",
             ),
-
-            "unknown_texture":(
+            "unknown_texture": (
                 "WARNING Unknown Texture",
-                f"Could not detect the texture type for : {unknown_texture_message}"
+                f"Could not detect the texture type for : "
+                f"{unknown_texture_message}",
             ),
-
-            "roughness_glossiness_conflict":(
+            "roughness_glossiness_conflict": (
                 "Texture Conflict",
                 "Roughness and Glossiness maps can't be used together.\n"
-                "Please, select only one of these textures."
+                "Please, select only one of these textures.",
             ),
-
-            "opacity_transparency_conflict":(
+            "opacity_transparency_conflict": (
                 "Texture Conflict",
                 "Opacity and Transparency maps can't be used together.\n"
-                "Please, select only one of these textures."
+                "Please, select only one of these textures.",
             ),
-
-            "multiple_packed_maps":(
+            "multiple_packed_maps": (
                 "Multiple Packed Maps Selected",
-                "Only one Packed Map can be use at a time."
+                "Only one Packed Map can be use at a time.",
             ),
-
-            "packed_map_conflict":(
+            "packed_map_conflict": (
                 "Packed Maps Conflict",
-                "The selected Packed Map contains channels that conflict with other selected textures.\n"
-                "Please remove the conflicting textures before continuing."
+                "The selected Packed Map contains channels that "
+                "conflict with other selected textures.\n"
+                "Please remove the conflicting textures before continuing.",
             ),
-
-            "duplicate_texture_type":(
+            "duplicate_texture_type": (
                 "Duplicate Texture Type",
                 "More than one texture of the same type have been selected.\n"
-                "Please select only one texture per texture type."
+                "Please select only one texture per texture type.",
             ),
-
-            "incompatible_texture_type":(
+            "incompatible_texture_type": (
                 "Incompatible Texture Type",
-                "This texture type is not compatible with the selected material."
-            )
+                "This texture type is not compatible "
+                "with the selected material.",
+            ),
         }
 
         # Messages warning
@@ -809,25 +854,29 @@ class TextureImporterMaterialCreator(QWidget):
                 self,
                 "Material Created",
                 "Material created succesfully.\n"
-                "To modify your material, switch to Edit Existing Material."
+                "To modify your material, switch to Edit Existing Material.",
             )
 
-        # Message avec une question et des boutons 
+        # Message avec une question et des boutons
         # pour confirmer le remplacement de texture
         elif message_type == "replace_texture_confirmation":
-            answer =  QMessageBox.question(
+            answer = QMessageBox.question(
                 self,
                 "Existing Texture Connections",
                 "Some texture attributes are already connected."
                 "Do you want to replace the exisiting connections ?",
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-                QMessageBox.StandardButton.No
+                QMessageBox.StandardButton.No,
             )
 
             return answer == QMessageBox.StandardButton.Yes
 
-    def validate_texture_types(self, texture_infos, node_type=None, show_message=True):
-        """Vérifie les conflits et la compatibilité des types de textures sélectionnés."""
+    def validate_texture_types(
+            self, texture_infos, node_type=None, show_message=True
+        ):
+        """Vérifie les conflits et la compatibilité
+        des types de textures sélectionnés.
+        """
 
         # Récupère les types de textures sélectionnées
         texture_types = []
@@ -845,7 +894,7 @@ class TextureImporterMaterialCreator(QWidget):
         if "Opacity" in texture_types and "Transparency" in texture_types:
             self.create_message("opacity_transparency_conflict")
             return False
-        
+
         # Vérifie le conflit entre Glossiness et Roughness
         if "Roughness" in texture_types and "Glossiness" in texture_types:
             self.create_message("roughness_glossiness_conflict")
@@ -853,7 +902,7 @@ class TextureImporterMaterialCreator(QWidget):
 
         # Récupère les Packed Maps sélectionnées
         packed_maps = []
-        for texture_type in texture_types :
+        for texture_type in texture_types:
             if texture_type in material_creator.PACKED_MAP_CHANNELS:
                 packed_maps.append(texture_type)
 
@@ -862,21 +911,27 @@ class TextureImporterMaterialCreator(QWidget):
             self.create_message("multiple_packed_maps")
             return False
 
-        # Vérifie les conflits entre les Packed Maps et les textures individuelles
+        # Vérifie les conflits entre les Packed Maps
+        # et les textures individuelles
         for packed_map in packed_maps:
-            for channel_texture_type in material_creator.PACKED_MAP_CHANNELS[packed_map]:
+            for channel_texture_type in material_creator.PACKED_MAP_CHANNELS[
+                packed_map
+            ]:
                 if channel_texture_type in texture_types:
                     self.create_message("packed_map_conflict")
                     return False
 
-        # Vérifie le conflit entre la Roughness des Packed Maps et la Glossiness
+        # Vérifie le conflit entre
+        # la Roughness des Packed Maps et la Glossiness
         if packed_maps and "Glossiness" in texture_types:
             self.create_message("packed_map_conflict")
             return False
-        
+
         # Vérifie la comptabilité des textures avec le matériau
         if node_type is not None:
-            attributes = material_creator.MATERIAL_ATTRIBUTES.get(node_type, {})
+            attributes = material_creator.MATERIAL_ATTRIBUTES.get(
+                node_type, {}
+            )
 
             for texture_type in texture_types:
 
@@ -895,7 +950,7 @@ class TextureImporterMaterialCreator(QWidget):
         return True
 
     def material_creation_process(self):
-        """Récupère les infos des textures et des matériaux et créer le material."""
+        """Récupère les informations et crée le matériau."""
 
         # Récupère les informations des textures et du matériau
         texture_infos = self.transmit_texture_infos()
@@ -905,7 +960,7 @@ class TextureImporterMaterialCreator(QWidget):
         if material_infos is None:
             return
 
-        # Décompose material infos (car est un tuple) pour avoir les 2 infos
+        # Décompose material infos (tuple) pour avoir les 2 infos
         material_name, material_type = material_infos
 
         # Vérifie les conflits et la compatiblité avant la création
@@ -917,10 +972,13 @@ class TextureImporterMaterialCreator(QWidget):
         cmds.undoInfo(openChunk=True)
 
         try:
-        
-            # Crée les file nodes et le matériau et transmet les infos à texture_importer
+
+            # Crée les file nodes et le matériau
+            # Transmet les informations à texture_importer
             file_nodes = texture_importer.create_file_nodes(texture_infos)
-            material = material_creator.create_material(material_name, material_type)
+            material = material_creator.create_material(
+                material_name, material_type
+            )
 
             # Connecte les textures au matériau
             material_creator.connect_textures(material, file_nodes)
@@ -965,9 +1023,5 @@ class TextureImporterMaterialCreator(QWidget):
         for job in [self.undo_job, self.redo_job]:
             if cmds.scriptJob(exists=job):
                 cmds.scriptJob(kill=job)
-                
+
         super().closeEvent(event)
-
-
-
-

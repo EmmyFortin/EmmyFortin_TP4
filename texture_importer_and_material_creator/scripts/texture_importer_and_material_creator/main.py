@@ -2,15 +2,15 @@ import os
 from .ui import TextureImporterMaterialCreator
 
 # Ajoute le dossier des fichiers au path
-# CONSTANTES
+# -------------------- CONSTANTES --------------------
 ABSOLUTE_FILE_PATH = os.path.abspath(__file__)
 ABSOLUTE_FOLDER_PATH = os.path.dirname(ABSOLUTE_FILE_PATH)
 
 # Fichier style
-# CONSTANTE
 STYLE_PATH = os.path.join(ABSOLUTE_FOLDER_PATH, "style.qss")
 
 _ui_instance = None
+
 
 def show():
     global _ui_instance
@@ -30,7 +30,3 @@ def show():
             _ui_instance.setStyleSheet(f.read())
 
     _ui_instance.show()
-
-
-
-

@@ -2,18 +2,21 @@ import os
 import re
 from maya import cmds
 
+
 def detect_texture_type(file_name):
     """Détecte le type de texture à partir du nom du fichier."""
 
-    # Récupère le file_name, retire les espaces supplémentaires, l'extension et met le nom en minuscule.
+    # Récupère le file_name, retire les espaces supplémentaires,
+    # l'extension et met le nom en minuscule.
     file_name = os.path.splitext(file_name)[0].strip().lower()
 
-    # Sépare différentes parties du nom pour une détection plus fiable (re)
-    # on enleve les caractère spéciaux pour garder uniquement les parties du nom
+    # Sépare les différentes parties du nom pour une détection fiable (re)
+    # On enlève les caractères spéciaux pour garder les parties du nom
     name_parts = re.split(r"[_\-\s]+", file_name)
     combined_name_parts = f"_{'_'.join(name_parts)}_"
 
-    # Détecte en priorité les keynames avec un underscore pour éviter les conflits
+    # Détecte en priorité les keynames avec un underscore
+    # pour éviter les conflits
     for texture_type, keynames in TEXTURE_TYPES.items():
         for keyname in keynames:
             if "_" in keyname:
@@ -32,9 +35,10 @@ def detect_texture_type(file_name):
 
             elif keyname in name_parts:
                 return texture_type
-            
+
     # Si aucun keyname correspond au nom du fichier on retourne unknown
     return "Unknown"
+
 
 def configure_file_node(file_node, texture_type):
     """Configure les paramètres du file node selon le type de texture."""
@@ -51,7 +55,7 @@ def configure_file_node(file_node, texture_type):
     else:
         color_space = "Raw"
 
-    # Désactive l'option qui met automatiquement 
+    # Désactive l'option qui met automatiquement
     # toute les textures importées en Color Space sRGB
     cmds.setAttr(f"{file_node}.ignoreColorSpaceFileRules", True)
 
@@ -66,10 +70,11 @@ def configure_file_node(file_node, texture_type):
     cmds.setAttr(
         f"{file_node}.alphaIsLuminance",
         texture_type in [
-            "Roughness", "Metallic", "Glossiness", 
+            "Roughness", "Metallic", "Glossiness",
             "Height", "Opacity", "Specular Level"
         ]
     )
+
 
 def create_file_nodes(texture_infos):
     """Crée un File node pour chaque texture sélectionée."""
@@ -93,7 +98,7 @@ def create_file_nodes(texture_infos):
             asTexture=True,
             name=file_name
         )
-        
+
         # Création du Place2DTexture node qui gère le placement des UVS
         place2d_node = cmds.shadingNode(
             "place2dTexture",
@@ -119,27 +124,28 @@ def create_file_nodes(texture_infos):
 
     return file_nodes
 
+
 def connect_place2d_texture_node(place2d_node, file_node):
     """Connecte le node Place2DTexture au file node."""
 
     # Liste des nombreux attributs du Place2DTexture node
     attributes = [
-    "coverage",
-    "mirrorU",
-    "mirrorV",
-    "noiseUV",
-    "offset",
-    "repeatUV",
-    "rotateFrame",
-    "rotateUV",
-    "stagger",
-    "translateFrame",
-    "wrapU",
-    "wrapV",
-    "vertexCameraOne",
-    "vertexUvOne",
-    "vertexUvTwo",
-    "vertexUvThree"
+        "coverage",
+        "mirrorU",
+        "mirrorV",
+        "noiseUV",
+        "offset",
+        "repeatUV",
+        "rotateFrame",
+        "rotateUV",
+        "stagger",
+        "translateFrame",
+        "wrapU",
+        "wrapV",
+        "vertexCameraOne",
+        "vertexUvOne",
+        "vertexUvTwo",
+        "vertexUvThree"
     ]
 
     # Connexion des attributs ayant le même nom
@@ -162,74 +168,74 @@ def connect_place2d_texture_node(place2d_node, file_node):
     )
 
 
-# CONSTANTE DICTIONNAIRE
+# -------------------- DICTIONNAIRE DE CONSTANTES --------------------
+
 # Types de textures possibles et convention Unreal
 TEXTURE_TYPES = {
-    "Base Color" : [
+    "Base Color": [
         "basecolor", "base_color", "albedo", "diffuse",
         "color", "diff", "dif", "col", "d"
     ],
 
-    "Normal" : [
+    "Normal": [
         "normal", "nrm", "normalgl",
-        "normaldx","nor", "normgl", 
-        "normdx", "normaldirectx", 
+        "normaldx", "nor", "normgl",
+        "normdx", "normaldirectx",
         "normalopengl", "nordx", "norgl",
         "nrmdx", "nrmgl", "n"
     ],
 
-    "Roughness" : [
+    "Roughness": [
         "roughness", "rough", "rgh", "r"
     ],
 
-    "Metallic" : [
-        "metallic", "metalness", "metal", 
+    "Metallic": [
+        "metallic", "metalness", "metal",
         "mtl", "m"
     ],
 
-    "Ambient Occlusion" : [
-        "ao","ambient", "occlusion",
+    "Ambient Occlusion": [
+        "ao", "ambient", "occlusion",
         "ambientocclusion", "ambient_occlusion"
     ],
 
-    "Height" : [
-        "height", "displacement", "disp", 
+    "Height": [
+        "height", "displacement", "disp",
         "heightmap", "dp", "h"
     ],
 
-    "Opacity" : [
+    "Opacity": [
         "opacity", "alpha", "mask", "o"
     ],
 
-    "Transparency" : [
+    "Transparency": [
         "transparency"
     ],
 
-    "Emissive" : [
+    "Emissive": [
         "emissive", "emission", "emit", "e"
     ],
 
-    "Specular Level" : [
+    "Specular Level": [
         "specularlevel", "spec_level", "speclevel",
         "specular_level"
     ],
 
-    "Specular" : [
+    "Specular": [
         "specular", "spec", "speccolor",
         "specular_color", "specularcolor", "s"
     ],
 
-    "Glossiness" : [
-        "glossiness", "gloss", "glossmap", 
+    "Glossiness": [
+        "glossiness", "gloss", "glossmap",
         "gloss_map", "glossy"
     ],
 
-    "ARM / ORM" : [
+    "ARM / ORM": [
         "arm", "orm"
     ],
 
-    "ORD" : [
+    "ORD": [
         "ord"
     ]
 }
-
