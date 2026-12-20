@@ -5,29 +5,26 @@ from maya import cmds
 def detect_texture_type(file_name):
     """Détecte le type de texture à partir du nom du fichier."""
 
-    # Récupère le file_name, retire les espaces sup, l'extension et met tout en minuscule
+    # Récupère le file_name, retire les espaces supplémentaires, l'extension et met le nom en minuscule.
     file_name = os.path.splitext(file_name)[0].strip().lower()
 
-    # Sépare différentes partie du nom pour avoir une détection plus fiable (utilisation de re )
+    # Sépare différentes parties du nom pour une détection plus fiable (re)
     # on enleve les caractère spéciaux pour garder uniquement les parties du nom
     name_parts = re.split(r"[_\-\s]+", file_name)
     combined_name_parts = f"_{'_'.join(name_parts)}_"
 
-    # Pour éviter les erreur avec les nommenclatures qui ont des _ 
-    # et qui peuvent contenir des noms utilisé par d'autre texture
-    # On fait une détection en premier juste pour eux
+    # Détecte en priorité les keynames avec un underscore pour éviter les conflits
     for texture_type, keynames in TEXTURE_TYPES.items():
         for keyname in keynames:
-            # Pour les nommenclature avec un _
             if "_" in keyname:
                 if f"_{keyname}_" in combined_name_parts:
                     return texture_type
 
-    # Détecte le type de texture map selon le nom et le dict
+    # Détecte le type de texture selon le keynames du dictionnaire
     for texture_type, keynames in TEXTURE_TYPES.items():
         for keyname in keynames:
 
-            # Pour UE
+            # Pour convention UE
             if len(keyname) == 1:
                 # On vérifie si le keyname est à la fin
                 if keyname == name_parts[-1]:
@@ -40,12 +37,12 @@ def detect_texture_type(file_name):
     return "Unknown"
 
 def configure_file_node(file_node, texture_type):
-    """Configure les paramètres du file node selon le type de la texture."""
+    """Configure les paramètres du file node selon le type de texture."""
 
-    # GESTION COLOR SPACE
-    # BaseColor et emissive = srgb le reste = raw
     file_path = cmds.getAttr(f"{file_node}.fileTextureName")
 
+    # GESTION COLOR SPACE
+    # Selon le type et le format de la texture
     if texture_type in ["Base Color", "Emissive", "Specular"]:
         if file_path.lower().endswith(".exr"):
             color_space = "scene-linear Rec.709-sRGB"
@@ -54,7 +51,8 @@ def configure_file_node(file_node, texture_type):
     else:
         color_space = "Raw"
 
-    # On désactive l'option que tout les files importer sont mise auto en sRGB
+    # Désactive l'option qui met automatiquement 
+    # toute les textures importées en Color Space sRGB
     cmds.setAttr(f"{file_node}.ignoreColorSpaceFileRules", True)
 
     # Attribution du Color Space
@@ -64,7 +62,7 @@ def configure_file_node(file_node, texture_type):
         type="string"
     )
 
-    # Détermine si la texture est en alpha Luminance (ON)
+    # Détermine si la texture est is Alpha Luminance (ON)
     cmds.setAttr(
         f"{file_node}.alphaIsLuminance",
         texture_type in [
@@ -78,6 +76,7 @@ def create_file_nodes(texture_infos):
 
     # Liste des nodes textures file ajouté
     file_nodes = []
+
     # Parcourt chaque chemin des textures selectionnées
     for file_path, texture_type in texture_infos:
 
@@ -85,24 +84,24 @@ def create_file_nodes(texture_infos):
         if texture_type == "Unknown":
             continue
 
-        # On récupère le no du fichier texture
+        # Récupère le nom du fichier sans son extension
         file_name = os.path.splitext(os.path.basename(file_path))[0]
 
-        # Création du node file et on lui donne le nom du fichier de texture
+        # Création du file node avec le nom de la texture
         file_node = cmds.shadingNode(
             "file",
             asTexture=True,
             name=file_name
         )
         
-        # Création du Place2DTexture le truc qui se met qunad on importe une texture manuellement dans Maya
+        # Création du Place2DTexture node qui gère le placement des UVS
         place2d_node = cmds.shadingNode(
             "place2dTexture",
             asUtility=True,
             name=f"{file_node}_Position"
         )
 
-        # On donne le path de la texture
+        # Donne le path de la texture
         cmds.setAttr(
             f"{file_node}.fileTextureName",
             file_path,
@@ -143,15 +142,12 @@ def connect_place2d_texture_node(place2d_node, file_node):
     "vertexUvThree"
     ]
 
-    # Connexions des attributs du Place2DTexture node au attributs du File_Node ayant le meme nom
     # Connexion des attributs ayant le même nom
     for attribute in attributes:
         cmds.connectAttr(
             f"{place2d_node}.{attribute}",
             f"{file_node}.{attribute}"
         )
-
-    # Connexion des attributs qui vont ensemble mais qui ne portent pas le même nom
 
     # Connecte les UV
     cmds.connectAttr(
@@ -166,7 +162,8 @@ def connect_place2d_texture_node(place2d_node, file_node):
     )
 
 
-# CONSTANTE DICTIONNAIRE des types de textures possibles et convention unreal
+# CONSTANTE DICTIONNAIRE
+# Types de textures possibles et convention Unreal
 TEXTURE_TYPES = {
     "Base Color" : [
         "basecolor", "base_color", "albedo", "diffuse",
